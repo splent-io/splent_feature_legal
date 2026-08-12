@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "splent_feature_legal"
-version = "0.0.1"
+version = "0.1.0"
 readme = "README.md"
 requires-python = ">=3.13"
 
@@ -23,40 +23,38 @@ exclude = ["*.tests", "*.tests.*"]
 [tool.splent]
 cli_version = "1.19.0"
 
-# ── Feature Contract ──────────────────────────────────────────────────────────
-# Declares what this feature provides to and requires from the product.
-# Used by `splent feature:check` and `splent product:derive` for validation.
+# ── Feature Contract (auto-generated) ────────────────────────────────────────
+# Do not edit manually — re-run `splent feature:contract --write` to refresh.
+# Preserved across refreshes: description, category, tags, env,
+# requires.features_manual (dependencies invisible to static analysis)
+# and provides.routes_manual (routes built from configuration at
+# registration time, which have no literal path to find in source).
 [tool.splent.contract]
 description = "Legal pages (privacy policy, terms, cookies) with public pages, footer links and admin CRUD"
+archetype = "full"
 
 [tool.splent.contract.provides]
-# Routes exposed by this feature
-routes = ["/admin/legal", "/admin/legal/<int:page_id>/delete", "/admin/legal/<int:page_id>/edit", "/admin/legal/new", "/legal/<slug>"]
-# Blueprint names registered into Flask
-blueprints = ["legal_bp"]
-# SQLAlchemy models introduced by this feature
-models = ["LegalPage"]
-# CLI commands added by this feature
-commands = []
-hooks = ["layout.authenticated_sidebar", "layout.footer"]
-services = ["LegalService"]
+routes     = ["/admin/legal", "/admin/legal/<int:page_id>/delete", "/admin/legal/<int:page_id>/edit", "/admin/legal/new", "/legal/<slug>"]
+blueprints = []
+models     = ["LegalPage"]
+commands   = ["hello"]
+hooks      = ["layout.authenticated_sidebar", "layout.footer"]
+services   = ["LegalService"]
+signals    = []
 translations = ["es"]
+docker     = []
 
 [tool.splent.contract.requires]
-# Other SPLENT features this feature depends on (e.g. ["auth", "mail"])
 features = []
-# Environment variables this feature expects to be set
 env_vars = []
+signals  = []
 
-# ── Extension points ──────────────────────────────────────────────────────────
-# Declares what other features can override or extend via refinement.
-# See: splent feature:xray
 [tool.splent.contract.extensible]
-services = ["LegalService"]
+services  = ["LegalService"]
 templates = ["hooks/footer_links.html", "legal/admin/form.html", "legal/admin/list.html", "legal/page.html"]
-models = ["LegalPage"]
-hooks = ["layout.authenticated_sidebar", "layout.footer"]
-routes = false
+models    = ["LegalPage"]
+hooks     = ["layout.authenticated_sidebar", "layout.footer"]
+routes    = false
 
 # ── Configuration ─────────────────────────────────────────────────────────────
 # What this feature reads from the environment, and what it falls back to.
@@ -73,4 +71,3 @@ routes = false
 # becomes a comma separated string. Keys ending in _HOST_PORT get the
 # product's port offset, so two products can run at once.
 [tool.splent.config]
-# LEGAL_EXAMPLE = "value"
