@@ -32,6 +32,4 @@ def test_get_by_slug_calls_repo():
 def test_get_published_by_slug_calls_repo():
     service = _service_with_mock_repo()
     service.get_published_by_slug("privacy-policy")
-    service.repository.get_published_by_slug.assert_called_once_with(
-        "privacy-policy"
-    )
+    service.repository.get_published_by_slug.assert_called_once_with("privacy-policy")

@@ -16,7 +16,9 @@ import os  # noqa: F401 — used when adding env vars below
 
 
 def inject_config(app):
-    app.config.update({
-        # Add your feature's env vars here, e.g.:
-        # "LEGAL_PATH": os.getenv("LEGAL_PATH", "legal"),
-    })
+    app.config.update(
+        {
+            # Add your feature's env vars here, e.g.:
+            # "LEGAL_PATH": os.getenv("LEGAL_PATH", "legal"),
+        }
+    )
