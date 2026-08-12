@@ -1,0 +1,16 @@
+{% extends "public_base.html" %}
+
+{% block title %}{{ page.title }} | {{ SPLENT_APP }}{% endblock %}
+
+{% block hero %}
+    {{ render_block('hero', eyebrow=_('Legal'), title=page.title) }}
+{% endblock %}
+
+{% block content %}
+<article class="container section">
+    {% if page.updated_at %}
+    <p class="card__meta">{{ _('Last updated') }} {{ page.updated_at.strftime('%d %b %Y') }}</p>
+    {% endif %}
+    <div class="prose">{{ page.content | safe }}</div>
+</article>
+{% endblock %}

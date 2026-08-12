@@ -1,0 +1,44 @@
+from flask import render_template, request, url_for
+from flask_babel import gettext as _
+from sqlalchemy.exc import SQLAlchemyError
+
+from splent_framework.db import db
+from splent_framework.hooks.template_hooks import register_template_hook
+from splent_framework.services.service_locator import service_proxy
+
+legal_service = service_proxy("LegalService")
+
+
+def legal_footer_links():
+    """One footer link per published legal page (privacy policy, terms...).
+
+    Renders nothing when the table is not there yet (fresh product before
+    db:migrate) so the footer never takes the whole page down.
+    """
+    try:
+        pages = legal_service.list_published()
+    except SQLAlchemyError:
+        db.session.rollback()
+        return ""
+    return render_template("hooks/footer_links.html", pages=pages)
+
+
+def legal_admin_link():
+    """Sidebar entry for the Legal pages management screen."""
+    active = (
+        "active"
+        if request.endpoint and request.endpoint.startswith("legal.admin")
+        else ""
+    )
+    return (
+        f'<li class="sidebar-item {active}">'
+        f'<a class="sidebar-link" href="{url_for("legal.admin_index")}">'
+        '<i class="align-middle" data-feather="file-text"></i> '
+        f'<span class="align-middle">{_("Legal pages")}</span>'
+        "</a>"
+        "</li>"
+    )
+
+
+register_template_hook("layout.footer", legal_footer_links)
+register_template_hook("layout.authenticated_sidebar", legal_admin_link)
