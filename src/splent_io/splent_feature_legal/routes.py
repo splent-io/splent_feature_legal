@@ -1,5 +1,3 @@
-import re
-
 from flask import (
     abort,
     flash,
@@ -14,6 +12,7 @@ from splent_io.splent_feature_legal import legal_bp
 from splent_io.splent_feature_legal.models import LegalPage
 from splent_framework.db import db
 from splent_framework.services.service_locator import service_proxy
+from splent_framework.utils.text import slugify
 
 legal_service = service_proxy("LegalService")
 
@@ -33,8 +32,7 @@ def page(slug):
 # ADMIN — domain-specific management (the "plugin" screen)
 # =====================================================================
 def _slugify(value):
-    base = re.sub(r"[^a-z0-9]+", "-", (value or "").lower()).strip("-")
-    return base or "page"
+    return slugify(value) or "page"
 
 
 def _unique_slug(value, exclude_id=None):
