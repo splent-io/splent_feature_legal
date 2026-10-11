@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "splent_feature_legal"
-version = "0.1.1"
+version = "0.1.2"
 readme = "README.md"
 requires-python = ">=3.13"
 license = "LGPL-3.0-or-later"
@@ -37,7 +37,7 @@ archetype = "full"
 
 [tool.splent.contract.provides]
 routes     = ["/admin/legal", "/admin/legal/<int:page_id>/delete", "/admin/legal/<int:page_id>/edit", "/admin/legal/new", "/legal/<slug>"]
-blueprints = []
+blueprints = ["legal_bp"]
 models     = ["LegalPage"]
 commands   = ["hello"]
 hooks      = ["layout.authenticated_sidebar", "layout.footer"]
@@ -45,6 +45,9 @@ services   = ["LegalService"]
 signals    = []
 translations = ["es"]
 docker     = []
+
+[tool.splent.contract.provides.commands_help]
+hello = { usage = "", help = "Example command \u2014 replace with your own." }
 
 [tool.splent.contract.requires]
 features = []
@@ -56,7 +59,7 @@ services  = ["LegalService"]
 templates = ["hooks/footer_links.html", "legal/admin/form.html", "legal/admin/list.html", "legal/page.html"]
 models    = ["LegalPage"]
 hooks     = ["layout.authenticated_sidebar", "layout.footer"]
-routes    = false
+routes    = true
 
 # ── Configuration ─────────────────────────────────────────────────────────────
 # What this feature reads from the environment, and what it falls back to.
