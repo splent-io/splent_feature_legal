@@ -2,24 +2,24 @@ from splent_framework.seeders.BaseSeeder import BaseSeeder
 
 from splent_io.splent_feature_legal.models import LegalPage
 
-# DiversoLab privacy policy, migrated from the WordPress site and cleaned to
-# semantic HTML.
+# A privacy policy that names no organisation, so a new site starts with the
+# page its footer links to. The panel fills in who runs the site and how to
+# reach them. A product with its own wording seeds it from
+# src/<product>/seeders.py, with a seeder that declares
+# replaces = ("splent_io.splent_feature_legal",).
 PRIVACY_POLICY_CONTENT = """\
-<p><strong>Basic Information on Data Protection (GDPR)</strong></p>
+<p><strong>Basic information on data protection (GDPR)</strong></p>
 <ul>
-<li><strong>Data Controller.</strong> DIVERSO LAB, Universidad de Sevilla.</li>
-<li><strong>Purpose.</strong> To manage your application for open positions, \
-internships, or collaboration opportunities within our research group.</li>
-<li><strong>Legitimation.</strong> Your explicit consent given by checking the \
+<li><strong>Data controller.</strong> The organisation that runs this site.</li>
+<li><strong>Purpose.</strong> To handle the messages, applications and \
+requests you send through this site.</li>
+<li><strong>Legal basis.</strong> Your explicit consent, given by ticking the \
 privacy policy box.</li>
-<li><strong>Recipients.</strong> Your data will not be shared with third \
-parties unless legally required. The data will be stored securely.</li>
-<li><strong>Your Rights.</strong> You have the right to access, rectify, and \
-delete your data, as well as other rights, by contacting us at \
-<a href="mailto:diversolab@us.es">diversolab@us.es</a>.</li>
-<li><strong>Additional Information.</strong> For more detailed information, \
-you can consult the official Privacy Policy of the Universidad de Sevilla at \
-<a href="https://www.us.es/proteccion-datos">https://www.us.es/proteccion-datos</a>.</li>
+<li><strong>Recipients.</strong> Your data is not shared with third parties \
+unless the law requires it, and it is stored securely.</li>
+<li><strong>Your rights.</strong> You have the right to access, rectify and \
+delete your data, and other rights, which you exercise by writing to the \
+contact address of this site.</li>
 </ul>
 """
 
