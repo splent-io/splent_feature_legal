@@ -6,13 +6,16 @@ from flask import (
     request,
     url_for,
 )
-from flask_login import login_required
 
 from splent_io.splent_feature_legal import legal_bp
 from splent_io.splent_feature_legal.models import LegalPage
+from splent_framework.decorators.decorators import role_required
 from splent_framework.db import db
 from splent_framework.services.service_locator import service_proxy
 from splent_framework.utils.text import slugify
+
+# Only the panel's accounts manage this content, staff included (as in media).
+PANEL_ROLES = ("admin", "staff")
 
 legal_service = service_proxy("LegalService")
 
@@ -57,14 +60,14 @@ def _form_to_data(form):
 
 
 @legal_bp.route("/admin/legal", methods=["GET"])
-@login_required
+@role_required(*PANEL_ROLES)
 def admin_index():
     pages = LegalPage.query.order_by(LegalPage.title.asc()).all()
     return render_template("legal/admin/list.html", pages=pages)
 
 
 @legal_bp.route("/admin/legal/new", methods=["GET", "POST"])
-@login_required
+@role_required(*PANEL_ROLES)
 def admin_new():
     if request.method == "POST":
         data = _form_to_data(request.form)
@@ -80,7 +83,7 @@ def admin_new():
 
 
 @legal_bp.route("/admin/legal/<int:page_id>/edit", methods=["GET", "POST"])
-@login_required
+@role_required(*PANEL_ROLES)
 def admin_edit(page_id):
     legal_page = LegalPage.query.get_or_404(page_id)
     if request.method == "POST":
@@ -100,7 +103,7 @@ def admin_edit(page_id):
 
 
 @legal_bp.route("/admin/legal/<int:page_id>/delete", methods=["POST"])
-@login_required
+@role_required(*PANEL_ROLES)
 def admin_delete(page_id):
     legal_page = LegalPage.query.get_or_404(page_id)
     title = legal_page.title
