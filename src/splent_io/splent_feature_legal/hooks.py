@@ -26,8 +26,12 @@ def legal_footer_links():
 
 
 def legal_admin_link():
-    """Sidebar entry for the Legal pages management screen."""
-    if not has_role(*PANEL_ROLES):
+    """Sidebar entry for the Legal pages management screen.
+
+    Drawn for the accounts the screen lets in. Asking with the endpoint the
+    link opens makes it follow an access policy another feature registers.
+    """
+    if not has_role(*PANEL_ROLES, endpoint="legal.admin_index"):
         return ""
     active = (
         "active"
