@@ -12,7 +12,7 @@ disagreeing means behaviour depends on whether product:env --merge has run.
 To regenerate from source code: splent feature:inject-config splent_feature_legal
 """
 
-import os  # noqa: F401 — used when adding env vars below
+import os  # noqa: F401 (used when adding env vars below)
 
 
 def inject_config(app):
