@@ -11,6 +11,6 @@
     {% if page.updated_at %}
     <p class="card__meta">{{ _('Last updated') }} {{ page.updated_at.strftime('%d %b %Y') }}</p>
     {% endif %}
-    <div class="prose">{{ page.content | safe }}</div>
+    <div class="prose">{{ page.content | rich_text }}</div>
 </article>
 {% endblock %}

@@ -13,7 +13,10 @@ product starts. What this feature provides and requires is listed in the
 The legal pages of the site, such as the privacy policy, the terms of use
 or the cookie policy. Each published page is served at `/legal/<slug>` and
 gets a link in the footer through the `layout.footer` hook. A page that is
-not published answers 404 and has no footer link.
+not published answers 404 and has no footer link. A page's content is
+stored HTML, and the page draws it through the framework's `rich_text`
+filter, which keeps the formatting and drops scripts, event handlers and
+`javascript:` links.
 
 The panel manages the pages at `/admin/legal`, where they are added, edited
 and deleted.
