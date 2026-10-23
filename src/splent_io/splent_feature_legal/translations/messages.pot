@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-08-12 10:00+0000\n"
+"POT-Creation-Date: 2026-10-23 16:05+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,14 +17,618 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: src/splent_io/splent_feature_legal/hooks.py:26
+#: src/splent_io/splent_feature_legal/__init__.py:109
+msgid "Until you close the browser"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/__init__.py:114
+#, python-format
+msgid "%(num)d day"
+msgid_plural "%(num)d days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/splent_io/splent_feature_legal/__init__.py:128
+msgid ""
+"Keeps your session: whether you are signed in, the language you chose and"
+" the token that protects the forms you send."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/__init__.py:150
+#: src/splent_io/splent_feature_legal/hooks.py:46
+#: src/splent_io/splent_feature_legal/templates/legal/admin/list.html:3
+#: src/splent_io/splent_feature_legal/templates/legal/admin/list.html:8
 msgid "Legal pages"
 msgstr ""
 
+#: src/splent_io/splent_feature_legal/__init__.py:218
+msgid "The legal texts of this site changed. Accept them to go on."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/forms.py:38
+#, python-format
+msgid "%(title)s (version %(number)s)"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/forms.py:63
+#, python-format
+msgid "I have read: %(documents)s."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/forms.py:68
+#, python-format
+msgid "I accept: %(documents)s."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/forms.py:150
+msgid "I have read and accept the texts above."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/forms.py:153
+msgid "Accept and continue"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/routes.py:31
+msgid "Privacy notice"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/routes.py:32
+msgid "Terms of use"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/routes.py:33
+msgid "Cookie policy"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/routes.py:34
+msgid "Legal notice"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/routes.py:35
+msgid "Other"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/routes.py:38
+msgid "Strictly necessary"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/routes.py:39
+msgid "Preferences"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/routes.py:40
+msgid "Analytics"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/routes.py:83
+msgid "Thank you. Your acceptance is recorded."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/routes.py:267
+#, python-format
+msgid "Added %(title)s. Write its first version."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/routes.py:303
+#, python-format
+msgid "Updated %(title)s."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/routes.py:318
+#, python-format
+msgid "Removed %(title)s."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/routes.py:334
+#: src/splent_io/splent_feature_legal/routes.py:431
+#, python-format
+msgid "Published version %(number)s of %(title)s."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/routes.py:341
+msgid "Draft saved."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/routes.py:392
+msgid "A published version cannot change. Start a new version instead."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/routes.py:453
+msgid "Draft deleted."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/services.py:191
+msgid "Title is required."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/services.py:195
+#, python-format
+msgid "The kind must be one of %(kinds)s."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/services.py:233
+#, python-format
+msgid ""
+"%(title)s has published versions, which are kept. It can no longer be "
+"deleted."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/services.py:262
+msgid "That version is published and cannot change. Start a new version."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/services.py:270
+msgid "A version needs a text in at least one language."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/services.py:274
+#, python-format
+msgid "The text in the default language (%(locale)s) is required."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/services.py:303
+msgid "A published version is never deleted."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/services.py:318
+msgid "That version is already published."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/services.py:320
+msgid "A version without a text cannot be published."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/services.py:448
+msgid "Tick the box to accept the legal texts."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/services.py:451
+msgid ""
+"The legal texts changed while you were reading them. Read them again and "
+"tick the box."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/_cookies.html:4
+msgid "Cookies this site sets"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/_cookies.html:11
+msgid "Cookie"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/_cookies.html:12
+#: src/splent_io/splent_feature_legal/templates/legal/_third_parties.html:12
+msgid "Purpose"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/_cookies.html:13
+msgid "Duration"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/_cookies.html:14
+msgid "Set by"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/_cookies.html:23
+msgid "This site"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/_third_parties.html:5
+msgid "Services that receive personal data"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/_third_parties.html:6
+msgid ""
+"This site relies on the following services. Each one receives only the "
+"data listed next to it."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/_third_parties.html:11
+msgid "Service"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/_third_parties.html:13
+msgid "Data it receives"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/_third_parties.html:14
+msgid "Where"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/_third_parties.html:15
+msgid "Legal basis"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/accept.html:3
+#: src/splent_io/splent_feature_legal/templates/legal/accept.html:6
+msgid "Legal texts to accept"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/accept.html:6
+#: src/splent_io/splent_feature_legal/templates/legal/accepted.html:6
 #: src/splent_io/splent_feature_legal/templates/legal/page.html:6
+#: src/splent_io/splent_feature_legal/templates/legal/versions.html:6
 msgid "Legal"
 msgstr ""
 
-#: src/splent_io/splent_feature_legal/templates/legal/page.html:12
-msgid "Last updated"
+#: src/splent_io/splent_feature_legal/templates/legal/accept.html:11
+msgid "Before you go on, read the following texts. Each link opens in a new tab."
 msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/accept.html:16
+#: src/splent_io/splent_feature_legal/templates/legal/page.html:13
+#, python-format
+msgid "Version %(number)s, in force since %(date)s."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/accept.html:17
+msgid "What changed:"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/accepted.html:3
+#: src/splent_io/splent_feature_legal/templates/legal/accepted.html:6
+msgid "Legal texts you accepted"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/accepted.html:16
+msgid "Text"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/accepted.html:17
+#: src/splent_io/splent_feature_legal/templates/legal/admin/document.html:31
+msgid "Version"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/accepted.html:18
+msgid "Accepted on"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/accepted.html:33
+msgid "You have not accepted any legal text on this site."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/page.html:15
+#, python-format
+msgid "Version %(number)s, in force from %(date)s."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/page.html:17
+#, python-format
+msgid ""
+"Version %(number)s, in force from %(date)s until a later version replaced"
+" it."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/page.html:20
+#: src/splent_io/splent_feature_legal/templates/legal/versions.html:11
+msgid "All versions"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/page.html:25
+msgid "Read the version in force"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/page.html:29
+#, python-format
+msgid "Version %(number)s comes into force on %(date)s."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/page.html:30
+msgid "Read it now"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/list.html:43
+#: src/splent_io/splent_feature_legal/templates/legal/versions.html:3
+msgid "Versions"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/versions.html:12
+msgid ""
+"Every version this site has published, newest first. Earlier versions "
+"stay readable as they were."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/document.html:43
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version.html:3
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version.html:9
+#: src/splent_io/splent_feature_legal/templates/legal/versions.html:16
+#, python-format
+msgid "Version %(number)s"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/versions.html:18
+#, python-format
+msgid "In force since %(date)s"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/versions.html:20
+#, python-format
+msgid "In force from %(date)s"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/versions.html:22
+#, python-format
+msgid "In force from %(date)s, since replaced"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/versions.html:24
+msgid "Asked to be accepted again"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/_status.html:3
+#: src/splent_io/splent_feature_legal/templates/legal/admin/document.html:43
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version.html:3
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version.html:9
+msgid "Draft"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/_status.html:5
+msgid "In force"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/_status.html:7
+msgid "Scheduled"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/_status.html:9
+msgid "Replaced"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/document.html:11
+#: src/splent_io/splent_feature_legal/templates/legal/admin/form.html:48
+msgid "Asked at sign-up"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/document.html:15
+#: src/splent_io/splent_feature_legal/templates/legal/admin/form.html:12
+msgid "Back to legal pages"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/document.html:16
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version_form.html:3
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version_form.html:8
+msgid "New version"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/document.html:17
+#: src/splent_io/splent_feature_legal/templates/legal/admin/list.html:44
+msgid "Settings"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/document.html:19
+msgid "Open the public page"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/document.html:32
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version_form.html:37
+msgid "In force from"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/document.html:33
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version.html:30
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version_form.html:32
+msgid "What changed"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/document.html:34
+msgid "Accepted by"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/document.html:46
+msgid "Asks again"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/document.html:50
+msgid "When published"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/document.html:56
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version.html:23
+msgid "Edit"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/document.html:57
+msgid "Publish this draft? A published version can no longer change."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/document.html:59
+msgid "Publish"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/document.html:61
+msgid "Delete this draft?"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/document.html:63
+msgid "Delete"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/document.html:66
+msgid "Public page"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/document.html:72
+msgid "No versions yet. Write the first one."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/form.html:3
+#: src/splent_io/splent_feature_legal/templates/legal/admin/form.html:6
+msgid "Document settings"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/form.html:3
+#: src/splent_io/splent_feature_legal/templates/legal/admin/form.html:6
+#: src/splent_io/splent_feature_legal/templates/legal/admin/form.html:56
+#: src/splent_io/splent_feature_legal/templates/legal/admin/list.html:11
+msgid "Add document"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/form.html:10
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version.html:21
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version_form.html:11
+#, python-format
+msgid "Back to %(title)s"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/form.html:28
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version_form.html:24
+msgid "Title"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/form.html:30
+msgid ""
+"The name in the panel and in the footer. Each version can give its own "
+"title per language."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/form.html:33
+msgid "Slug"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/form.html:34
+msgid "Derived from the title when left empty"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/form.html:37
+msgid "Kind"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/form.html:43
+msgid ""
+"The privacy notice lists the services the site sends data to, and the "
+"cookie policy the cookies it sets."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/form.html:49
+msgid ""
+"New accounts accept the version in force, and existing ones are asked "
+"before they go on."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/form.html:55
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version_form.html:51
+msgid "Cancel"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/form.html:56
+msgid "Save changes"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/list.html:9
+msgid ""
+"The privacy notice, the terms and the other legal texts. Each change is a"
+" new version, and the published ones are kept."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/list.html:26
+msgid "Accepted at sign-up"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/list.html:31
+#, python-format
+msgid "Version %(number)s, in force since %(date)s"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/list.html:33
+msgid "No version in force"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/list.html:36
+#, python-format
+msgid "Version %(number)s from %(date)s"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/list.html:39
+#, python-format
+msgid "%(num)d draft"
+msgid_plural "%(num)d drafts"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/list.html:46
+#, python-format
+msgid "Remove %(title)s?"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/list.html:48
+msgid "Remove"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/list.html:55
+msgid "No legal pages yet."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version.html:12
+#, python-format
+msgid "Planned for %(date)s."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version.html:12
+msgid "Comes into force when published."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version.html:14
+#, python-format
+msgid "Published on %(date)s, in force from %(effective)s."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version.html:15
+#, python-format
+msgid "Accepted by %(num)d account."
+msgid_plural "Accepted by %(num)d accounts."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version.html:17
+msgid "Accounts that accepted an earlier version are asked again."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version_form.html:3
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version_form.html:8
+msgid "Edit draft"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version_form.html:9
+msgid ""
+"A draft can change until it is published. Once published, a version is "
+"final: a correction is a new version."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version_form.html:23
+msgid "the default language, required"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version_form.html:26
+msgid "Content (HTML)"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version_form.html:28
+msgid "Leave it empty to show this language the default text."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version_form.html:34
+msgid ""
+"Shown in the list of versions and on the page that asks accounts to "
+"accept it again."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version_form.html:39
+msgid "Empty, or a day already past, means from the moment it is published."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version_form.html:44
+msgid "Ask the accounts that accepted an earlier version to accept this one"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version_form.html:45
+msgid "Only for a document asked at sign-up (see its settings)."
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version_form.html:52
+msgid "Save draft"
+msgstr ""
+
+#: src/splent_io/splent_feature_legal/templates/legal/admin/version_form.html:53
+msgid "Save and publish"
+msgstr ""
+
