@@ -50,4 +50,7 @@ def legal_admin_link():
 
 
 register_template_hook("layout.footer", legal_footer_links)
+# The same entry is in the menu registry (see _register_menu in __init__.py).
+# This hook stays for one minor, for the shells that still render the slot
+# instead of the registry.
 register_template_hook("layout.authenticated_sidebar", legal_admin_link)

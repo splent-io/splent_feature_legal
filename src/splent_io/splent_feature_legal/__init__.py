@@ -10,6 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from splent_framework.blueprints.base_blueprint import create_blueprint
 from splent_framework.db import db
+from splent_framework.nav.menu_registry import register_menu_item
 from splent_framework.services.service_locator import register_service
 
 from splent_io.splent_feature_legal.registry import register_cookie
@@ -47,6 +48,7 @@ def init_feature(app):
     register_service(app, "LegalService", LegalService)
     _ask_for_acceptance_at_signup()
     _declare_the_session_cookie()
+    _register_menu()
     app.before_request(_acceptance_gate)
 
 
@@ -128,6 +130,29 @@ def _declare_the_session_cookie():
         ),
         duration=_session_cookie_duration,
         feature="splent_framework",
+    )
+
+
+# ── The panel's entry ────────────────────────────────────────────────────
+
+
+def _register_menu():
+    """The legal documents' entry in the Administration section.
+
+    No roles here: the entry takes the ones role_required gives the panel
+    (routes.PANEL_ROLES), and an access policy for legal.admin decides it
+    as it decides the screens. The layout.authenticated_sidebar hook in
+    hooks.py draws the same entry for the shells that still render slots;
+    it stays for one minor, and a shell draws one or the other.
+    """
+    register_menu_item(
+        "legal_admin",
+        _l("Legal pages"),
+        endpoint="legal.admin_index",
+        icon="file-text",
+        section="admin",
+        order=70,
+        match="legal.admin",
     )
 
 

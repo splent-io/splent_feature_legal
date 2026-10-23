@@ -168,8 +168,8 @@ The panel manages the documents at `/admin/legal`: their settings, their
 drafts, and publishing. A document that published a version is never
 deleted. The screens under `/admin/legal` open for the accounts whose role is `admin`
 or `staff`, the same pair the admin dashboard lets in. Any other signed-in
-account gets 403 and does not see the Legal pages link in the sidebar, and
-an anonymous visitor is sent to log in. The published versions
+account gets 403 and does not see the Legal pages link in the sidebar or the
+menu, and an anonymous visitor is sent to log in. The published versions
 under `/legal` and their footer links stay open to everyone, signed in or
 not, and a document with no version in force answers 404 to everyone.
 `/legal/accept` and `/legal/accepted` open for any signed-in account.
