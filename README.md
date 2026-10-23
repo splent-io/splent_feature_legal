@@ -22,11 +22,15 @@ and has no footer link.
 A document's words live in versions. A version is a draft until it is
 published; publishing gives it the next number (1, 2, 3...) and the date it
 comes into force, which is the day the panel planned for it or the moment
-it is published, never earlier. From then on it is final: no code path
-edits or deletes it, the panel, a seeder, the admin feature's generic CRUD
-or a shell alike (the models refuse it when the session flushes). A typo
-fixed is a new version, so what a page said on a given day, and what each
-account accepted, can always be shown again.
+it is published, never earlier. From then on it is final. The models check
+what the database holds when the session flushes, so nothing that goes
+through the ORM edits or deletes a published version or its texts, or adds
+a text to it: not the panel, a seeder, the admin feature's generic CRUD or
+code in a shell, and a bulk UPDATE, DELETE or INSERT through the ORM is
+refused for versions and texts altogether. SQL sent to the database past
+the ORM is beyond the models' reach. A typo fixed is a new version, so what
+a page said on a given day, and what each account accepted, can always be
+shown again.
 
 - `/legal/<slug>` shows the version in force, and says when a later one is
   scheduled.

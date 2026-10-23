@@ -15,7 +15,8 @@ the account, the version and how it was given.
 
 from datetime import datetime, timezone
 
-from sqlalchemy import event, inspect
+from sqlalchemy import event, inspect, select
+from sqlalchemy.orm import Session
 
 from splent_framework.db import db
 
@@ -179,24 +180,40 @@ class LegalAcceptance(db.Model):
 
 # ── Published versions are final ─────────────────────────────────────────
 #
-# Checked on the flush, so no code path (the panel, a seeder, the admin
-# feature's generic CRUD, a shell) can rewrite or remove what was published.
+# Checked against what the database holds, not against what the session
+# remembers: an object whose attributes were expired by a commit, or a text
+# added by its version_id alone (the admin feature's generic CRUD builds
+# records that way), has no history to tell. Within one flush the versions
+# are written before their texts, so a text changed in the flush that
+# publishes its version is refused too: what is published is what was saved.
+#
+# A bulk UPDATE, DELETE or INSERT through the ORM never reaches these
+# listeners, so it is refused for versions and texts altogether. SQL sent to
+# the connection past the ORM is out of the models' reach.
 
 
-def _was_published(version) -> bool:
-    """Whether ``version`` was already published before this flush."""
-    if version is None:
-        return False
-    state = inspect(version)
-    if state.pending:
-        return False
-    history = state.attrs.published_at.history
-    if history.deleted:
-        return history.deleted[0] is not None
-    return version.published_at is not None and not history.added
+def _published_row(connection, version_ids):
+    """(id, number, document_id) of the first of ``version_ids`` that the
+    database holds as published, or None."""
+    version_ids = {i for i in version_ids if i is not None}
+    if not version_ids:
+        return None
+    table = LegalDocumentVersion.__table__
+    return connection.execute(
+        select(table.c.id, table.c.number, table.c.document_id).where(
+            table.c.id.in_(version_ids), table.c.published_at.isnot(None)
+        )
+    ).first()
+
+
+def _identity(target):
+    identity = inspect(target).identity
+    return identity[0] if identity else None
 
 
 def _changed_columns(target) -> bool:
+    # history never loads an expired attribute: one set without being read
+    # counts as changed.
     state = inspect(target)
     return any(
         state.attrs[column.key].history.has_changes()
@@ -204,30 +221,73 @@ def _changed_columns(target) -> bool:
     )
 
 
+def _text_version_ids(connection, target) -> set:
+    """The versions a text belongs to: the one stored, and the one it is
+    being given, by id or by the relationship."""
+    state = inspect(target)
+    ids = {state.dict.get("version_id")}
+    version = state.dict.get("version")
+    if version is not None:
+        ids.add(_identity(version))
+    text_id = _identity(target)
+    if text_id is not None:
+        table = LegalDocumentText.__table__
+        ids.add(
+            connection.scalar(select(table.c.version_id).where(table.c.id == text_id))
+        )
+    return ids
+
+
+def _refuse(row, what):
+    raise PublishedVersionIsFinal(
+        f"Version {row.number} of document {row.document_id} is published "
+        f"and {what}. Publish a new version instead."
+    )
+
+
 @event.listens_for(LegalDocumentVersion, "before_update")
 def _published_version_is_not_edited(mapper, connection, target):
-    if _was_published(target) and _changed_columns(target):
-        raise PublishedVersionIsFinal(
-            f"Version {target.number} of document {target.document_id} is "
-            "published and cannot change. Publish a new version instead."
-        )
+    if not _changed_columns(target):
+        return
+    row = _published_row(connection, {_identity(target)})
+    if row is not None:
+        _refuse(row, "cannot change")
 
 
 @event.listens_for(LegalDocumentVersion, "before_delete")
 def _published_version_is_not_deleted(mapper, connection, target):
-    if _was_published(target):
-        raise PublishedVersionIsFinal(
-            f"Version {target.number} of document {target.document_id} is "
-            "published and is never deleted."
-        )
+    row = _published_row(connection, {_identity(target)})
+    if row is not None:
+        _refuse(row, "is never deleted")
+
+
+@event.listens_for(LegalDocumentText, "before_update")
+def _published_text_is_not_edited(mapper, connection, target):
+    if not _changed_columns(target):
+        return
+    row = _published_row(connection, _text_version_ids(connection, target))
+    if row is not None:
+        _refuse(row, "its texts cannot change")
 
 
 @event.listens_for(LegalDocumentText, "before_insert")
-@event.listens_for(LegalDocumentText, "before_update")
 @event.listens_for(LegalDocumentText, "before_delete")
 def _published_text_is_final(mapper, connection, target):
-    if _was_published(target.version):
+    row = _published_row(connection, _text_version_ids(connection, target))
+    if row is not None:
+        _refuse(row, "its texts cannot change")
+
+
+_FINAL_MODELS = (LegalDocumentVersion, LegalDocumentText)
+
+
+@event.listens_for(Session, "do_orm_execute")
+def _no_bulk_writes_to_versions(state):
+    if not (state.is_insert or state.is_update or state.is_delete):
+        return
+    if any(mapper.class_ in _FINAL_MODELS for mapper in state.all_mappers):
         raise PublishedVersionIsFinal(
-            f"The texts of version {target.version.number} of document "
-            f"{target.version.document_id} are published and cannot change."
+            "Legal versions and their texts are not written with bulk "
+            "statements, which skip the check that keeps a published version "
+            "final. Load them and change them one by one."
         )

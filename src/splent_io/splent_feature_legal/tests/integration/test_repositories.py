@@ -9,12 +9,14 @@ relationships work correctly, without going through HTTP.
 from datetime import timedelta
 
 import pytest
+import sqlalchemy as sa
 
 from splent_framework.db import db
 from splent_io.splent_feature_auth.repositories import UserRepository
 from splent_io.splent_feature_legal.models import (
     LegalAcceptance,
     LegalDocumentText,
+    LegalDocumentVersion,
     PublishedVersionIsFinal,
     utcnow,
 )
@@ -117,6 +119,85 @@ def test_a_published_version_and_its_texts_never_change(test_client, make_docume
         version = service.get_version(version_id)
         assert version.texts[0].content == "<p>What we keep.</p>"
         assert version.change_summary == ""
+
+
+def test_a_published_version_is_final_whatever_the_session_remembers(
+    test_client, make_document
+):
+    """The check reads what the database holds: a text added by its
+    version_id alone, attributes a commit expired, a text moved from a draft
+    and a bulk statement are refused like the rest."""
+    with test_client.application.app_context():
+        document_id, version_id = make_document()
+        service = LegalService()
+        text_id = service.get_version(version_id).texts[0].id
+
+        db.session.add(
+            LegalDocumentText(
+                version_id=version_id, locale="es", title="T", content="<p>No.</p>"
+            )
+        )
+        with pytest.raises(PublishedVersionIsFinal):
+            db.session.flush()
+        db.session.rollback()
+
+        version = service.get_version(version_id)
+        db.session.commit()  # every attribute expired
+        version.published_at = None
+        version.number = None
+        with pytest.raises(PublishedVersionIsFinal):
+            db.session.commit()
+        db.session.rollback()
+
+        text = db.session.get(LegalDocumentText, text_id)
+        db.session.commit()
+        text.content = "<p>Rewritten.</p>"
+        with pytest.raises(PublishedVersionIsFinal):
+            db.session.commit()
+        db.session.rollback()
+
+        draft = service.save_draft(
+            service.get_by_id(document_id), {"en": ("T", "<p>A draft.</p>")}
+        )
+        moved = draft.texts[0]
+        db.session.commit()
+        moved.version_id = version_id
+        with pytest.raises(PublishedVersionIsFinal):
+            db.session.commit()
+        db.session.rollback()
+
+        with pytest.raises(PublishedVersionIsFinal):
+            LegalDocumentText.query.filter_by(version_id=version_id).update(
+                {"content": "<p>Bulk.</p>"}
+            )
+        db.session.rollback()
+        with pytest.raises(PublishedVersionIsFinal):
+            db.session.execute(
+                sa.delete(LegalDocumentVersion).where(
+                    LegalDocumentVersion.id == version_id
+                )
+            )
+        db.session.rollback()
+
+        version = service.get_version(version_id)
+        assert version.number == 1
+        assert [(t.locale, t.content) for t in version.texts] == [
+            ("en", "<p>What we keep.</p>")
+        ]
+
+
+def test_a_draft_still_changes_after_a_commit(test_client, make_document):
+    with test_client.application.app_context():
+        _document_id, draft_id = make_document(published=False)
+        service = LegalService()
+        draft = service.get_version(draft_id)
+        db.session.commit()
+        draft.texts[0].content = "<p>Second thoughts.</p>"
+        draft.change_summary = "Reworded"
+        db.session.commit()
+        assert (
+            service.get_version(draft_id).texts[0].content == "<p>Second thoughts.</p>"
+        )
 
 
 def test_the_service_refuses_to_edit_or_delete_what_was_published(
