@@ -19,6 +19,7 @@ def inject_config(app):
     # An unset or empty value keeps the gate on: a blank line in a .env
     # must not quietly stop asking for the texts an account has to accept.
     gate = os.getenv("LEGAL_ACCEPTANCE_GATE", "")
+    open_endpoints = os.getenv("LEGAL_GATE_OPEN_ENDPOINTS", "")
     app.config.update(
         {
             # A signed-in account with a required text to accept (one it
@@ -26,5 +27,13 @@ def inject_config(app):
             # /legal/accept before any other page. A product that asks only
             # at sign-up sets this to false.
             "LEGAL_ACCEPTANCE_GATE": gate.strip().lower() not in ("0", "false", "no"),
+            # Endpoints, comma separated, that such an account may still
+            # open, besides legal's own pages and the ones the features keep
+            # open themselves (registry.register_gate_exemption).
+            "LEGAL_GATE_OPEN_ENDPOINTS": [
+                endpoint.strip()
+                for endpoint in open_endpoints.split(",")
+                if endpoint.strip()
+            ],
         }
     )

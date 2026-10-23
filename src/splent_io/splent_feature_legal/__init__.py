@@ -13,7 +13,7 @@ from splent_framework.db import db
 from splent_framework.nav.menu_registry import register_menu_item
 from splent_framework.services.service_locator import register_service
 
-from splent_io.splent_feature_legal.registry import register_cookie
+from splent_io.splent_feature_legal.registry import gate_exemptions, register_cookie
 from splent_io.splent_feature_legal.services import ACCEPTANCE_FIELD, LegalService
 
 legal_bp = create_blueprint(__name__)
@@ -24,9 +24,10 @@ SIGNUP_ACCEPTANCE_ORDER = 900
 
 _SIGNUP_FORMS = "splent_io.splent_feature_signup.forms"
 
-# What an account with something to accept may still open: legal's own
+# What an account with something to accept may always open: legal's own
 # pages, where it reads and accepts, the way out, and the files every page
-# loads.
+# loads. A feature adds its own with registry.register_gate_exemption, and a
+# product with LEGAL_GATE_OPEN_ENDPOINTS.
 _GATE_OPEN_ENDPOINTS = frozenset(
     {
         "legal.page",
@@ -171,6 +172,8 @@ def _gate_open(endpoint: str) -> bool:
         endpoint in _GATE_OPEN_ENDPOINTS
         or endpoint.endswith(".static")
         or endpoint.endswith(".assets")
+        or endpoint in gate_exemptions()
+        or endpoint in (current_app.config.get("LEGAL_GATE_OPEN_ENDPOINTS") or ())
     )
 
 
@@ -181,8 +184,10 @@ def _acceptance_gate():
     the account never accepted, or one with a version in force that asks for
     acceptance again (LegalService.pending_for). A page asks the acceptance
     page first, and comes back afterwards. A request for JSON (the API) gets
-    403 with the address of that page. LEGAL_ACCEPTANCE_GATE = false turns
-    this off, for a product that asks only at sign-up.
+    403 with the address of that page. The pages listed in _GATE_OPEN_ENDPOINTS,
+    the ones the features keep open (register_gate_exemption) and the ones
+    in LEGAL_GATE_OPEN_ENDPOINTS stay open. LEGAL_ACCEPTANCE_GATE = false
+    turns this off, for a product that asks only at sign-up.
     """
     if not current_app.config.get("LEGAL_ACCEPTANCE_GATE", True):
         return None

@@ -71,9 +71,14 @@ A document can be asked at sign-up (its "Asked at sign-up" setting). Then:
   version to accept this one"), is sent to `/legal/accept` before any other
   page, and comes back where it was going once it accepts. A request for
   JSON gets 403 with `accept_url`. The legal pages, logout and the static
-  files stay open. `LEGAL_ACCEPTANCE_GATE = false` turns this off, for a
-  product that asks only at sign-up. A version that does not ask again (a
-  typo fixed) asks nobody.
+  files stay open, and so does any page a feature keeps open with
+  `register_gate_exemption("profile.delete")` (registry.py, looked up by
+  name like the other two registries) or the product lists in
+  `LEGAL_GATE_OPEN_ENDPOINTS`: an account that does not accept still
+  deletes itself, exports its data or changes the language it reads in.
+  `LEGAL_ACCEPTANCE_GATE = false` turns this off, for a product that asks
+  only at sign-up. A version that does not ask again (a typo fixed) asks
+  nobody.
 - **The record.** Each acceptance names the account, the version, the
   moment and the channel: `signup`, `prompt` (the acceptance page, for a
   document the account had never accepted), `reaccept` (the same page,
@@ -131,7 +136,7 @@ itself, under the name and lifetime the product gives it.
 legal is optional in the product line, so a feature that declares does not
 import `registry.py` with an import statement: it looks it up by name and
 does nothing when the product has no legal (the docstring of `registry.py`
-has the five lines).
+has the five lines). The same goes for `register_gate_exemption`.
 
 ### Seeding a product's texts
 
@@ -244,6 +249,7 @@ splent feature:add splent_feature_legal
 | Setting | Default | What it does |
 |---|---|---|
 | `LEGAL_ACCEPTANCE_GATE` | `true` | Sends a signed-in account with a required text to accept to `/legal/accept` first. `false` asks only at sign-up. |
+| `LEGAL_GATE_OPEN_ENDPOINTS` | empty | Endpoints, comma separated, that such an account still opens, besides legal's own pages and the ones the features keep open with `register_gate_exemption`. |
 
 ## Develop
 

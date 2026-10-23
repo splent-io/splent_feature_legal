@@ -57,7 +57,7 @@ hello = { usage = "", help = "Example command, replace it with your own." }
 [tool.splent.contract.requires]
 features = []
 features_optional = ["auth", "signup"]
-env_vars = ["LEGAL_ACCEPTANCE_GATE"]
+env_vars = ["LEGAL_ACCEPTANCE_GATE", "LEGAL_GATE_OPEN_ENDPOINTS"]
 signals  = ["user-deleting", "user-registered"]
 
 [tool.splent.contract.extensible]
@@ -86,3 +86,7 @@ routes    = true
 # accepted, or a version that asks again) is sent to /legal/accept before
 # any other page. false asks only at sign-up.
 LEGAL_ACCEPTANCE_GATE = true
+# Endpoints such an account may still open, besides legal's own pages and
+# the ones the features keep open themselves (register_gate_exemption): a
+# page where it deletes its account or exports its data, say.
+LEGAL_GATE_OPEN_ENDPOINTS = []

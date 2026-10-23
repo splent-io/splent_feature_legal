@@ -206,6 +206,32 @@ def test_a_version_that_asks_again_is_asked_again(test_client, required, add_ver
     assert test_client.get("/admin/legal").status_code == 403
 
 
+def test_a_feature_keeps_its_page_open_to_an_account_that_has_not_accepted(
+    test_client, required, legal_registry
+):
+    """Deleting the account or exporting its data are rights whether it
+    accepts or not: the feature that serves them keeps the page open."""
+    _signed_in(test_client)
+    assert test_client.get("/admin/legal").status_code == 302
+    legal_registry.register_gate_exemption("legal.admin_index")
+    # Open past legal, and refused by the panel itself.
+    assert test_client.get("/admin/legal").status_code == 403
+    assert test_client.get("/admin/legal/new").status_code == 302
+    with pytest.raises(ValueError):
+        legal_registry.register_gate_exemption(" ")
+
+
+def test_a_product_keeps_a_page_open_from_its_configuration(test_client, required):
+    app = test_client.application
+    app.config["LEGAL_GATE_OPEN_ENDPOINTS"] = ["legal.admin_index"]
+    try:
+        _signed_in(test_client)
+        assert test_client.get("/admin/legal").status_code == 403
+        assert test_client.get("/admin/legal/new").status_code == 302
+    finally:
+        app.config["LEGAL_GATE_OPEN_ENDPOINTS"] = []
+
+
 def test_the_gate_can_be_turned_off(test_client, required):
     app = test_client.application
     app.config["LEGAL_ACCEPTANCE_GATE"] = False

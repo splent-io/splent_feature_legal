@@ -1,4 +1,5 @@
-"""The third parties and the cookies the features of a product use.
+"""What the features of a product tell legal: the third parties and the
+cookies they use, and the pages an account must reach before accepting.
 
 Each feature declares, from its ``init_feature``, the outside services it
 sends data to (an identity provider, a deposit service, a CDN) and the
@@ -22,6 +23,13 @@ that drifts from the code::
         purpose=_l("Keeps you signed in when you ask the site to remember you."),
         duration=_l("1 year"),
     )
+
+A feature whose page an account must still open while it has a legal text
+to accept (deleting the account or exporting its data, which are its rights
+whether it accepts or not, or choosing the language it reads in) keeps that
+page open::
+
+    register_gate_exemption("profile.delete_account")
 
 legal is optional in the product line, so a feature that declares never
 imports this module with an import statement (that would make legal a
@@ -89,6 +97,7 @@ class Cookie:
 
 _third_parties: dict[str, ThirdParty] = {}
 _cookies: dict[object, Cookie] = {}
+_gate_exemptions: set[str] = set()
 
 
 def _caller_feature(depth: int = 2) -> str:
@@ -208,6 +217,31 @@ def register_cookie(
     )
 
 
+def register_gate_exemption(endpoint: str) -> None:
+    """Keep ``endpoint`` open to an account that has a legal text to accept.
+
+    legal sends such an account to /legal/accept before any other page. An
+    endpoint registered here stays open: a page where the account exercises
+    its rights without accepting (deleting itself, exporting its data), or
+    one it needs to read the texts (the language switcher).
+
+    Args:
+        endpoint: the Flask endpoint, ``blueprint.view`` (``"profile.delete"``).
+
+    Raises:
+        ValueError: on an empty endpoint.
+    """
+    if not isinstance(endpoint, str) or not endpoint.strip():
+        raise ValueError("A gate exemption needs an endpoint name.")
+    _gate_exemptions.add(endpoint.strip())
+
+
+def gate_exemptions() -> frozenset[str]:
+    """The endpoints the features keep open to an account with a legal text
+    to accept."""
+    return frozenset(_gate_exemptions)
+
+
 def third_parties() -> list[dict]:
     """Every declared third party, as it reads now, sorted by name."""
     entries = [
@@ -261,3 +295,4 @@ def clear_registry() -> None:
     """Forget every declaration. For tests."""
     _third_parties.clear()
     _cookies.clear()
+    _gate_exemptions.clear()
