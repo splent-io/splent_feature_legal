@@ -79,6 +79,15 @@ def _tables():
     return set(sa.inspect(db.engine).get_table_names())
 
 
+def _drop_archives():
+    archives = [t for t in _tables() if t.startswith("legal_") and "_archive" in t]
+    with db.engine.begin() as connection:
+        connection.execute(sa.text("SET FOREIGN_KEY_CHECKS=0"))
+        for table in archives:
+            connection.execute(sa.text(f"DROP TABLE IF EXISTS {table}"))
+        connection.execute(sa.text("SET FOREIGN_KEY_CHECKS=1"))
+
+
 @pytest.fixture
 def legacy_table(test_app):
     """legal_page as revision eb7ad7d27094 created it, and none of the
@@ -91,11 +100,13 @@ def legacy_table(test_app):
             # stopped halfway could leave it behind.
             for table in (*NEW_TABLES, "legal_page"):
                 connection.execute(sa.text(f"DROP TABLE IF EXISTS {table}"))
+        _drop_archives()
         _run(FIRST, "upgrade")
         yield test_app
         db.session.remove()
         with db.engine.begin() as connection:
             connection.execute(sa.text("DROP TABLE IF EXISTS legal_page"))
+        _drop_archives()
         _reset_db()
 
 
@@ -104,6 +115,7 @@ def test_each_page_becomes_a_document_with_its_text(legacy_table):
     _insert_page("privacy-policy", "Privacy Policy", "<p>What we keep.</p>", True)
     _insert_page("terms", "Terms", "<p>Not yet.</p>", False)
     _insert_page("accept", "Accept", "<p>A page in the way.</p>", True)
+    _insert_page("politica-de-cookies", "Cookies", "<p>Técnicas.</p>", True)
 
     _run(MIGRATION, "upgrade")
 
@@ -123,6 +135,12 @@ def test_each_page_becomes_a_document_with_its_text(legacy_table):
             "slug": "accept-page",
             "kind": "other",
             "title": "Accept",
+            "acceptance_required": 0,
+        },
+        {
+            "slug": "politica-de-cookies",
+            "kind": "cookies",
+            "title": "Cookies",
             "acceptance_required": 0,
         },
     ]
@@ -174,6 +192,14 @@ def test_the_downgrade_puts_the_text_in_force_back(legacy_table):
             {"id": version_id},
         )
 
+        connection.execute(
+            sa.text(
+                "INSERT INTO legal_acceptance (user_id, version_id, accepted_at, "
+                "channel) VALUES (7, :id, :when, 'signup')"
+            ),
+            {"id": version_id, "when": datetime(2026, 1, 2)},
+        )
+
     _run(MIGRATION, "downgrade")
 
     assert not _tables() & set(NEW_TABLES)
@@ -196,6 +222,43 @@ def test_the_downgrade_puts_the_text_in_force_back(legacy_table):
             "published": 0,
         },
     ]
+    # What legal_page cannot hold is kept, not deleted: the history and the
+    # acceptances, in the archive.
+    assert {f"{table}_archive" for table in NEW_TABLES} <= _tables()
+    assert _rows(
+        "SELECT number FROM legal_document_version_archive "
+        "WHERE published_at IS NOT NULL ORDER BY number"
+    ) == [{"number": 1}, {"number": 2}]
+    assert _rows("SELECT user_id, channel FROM legal_acceptance_archive") == [
+        {"user_id": 7, "channel": "signup"}
+    ]
+
+
+def test_upgrading_and_downgrading_again_keeps_each_archive(legacy_table):
+    _insert_page("privacy-policy", "Privacy Policy", "<p>One.</p>", True)
+    _run(MIGRATION, "upgrade")
+    _run(MIGRATION, "downgrade")
+    _run(MIGRATION, "upgrade")
+    _run(MIGRATION, "downgrade")
+
+    assert {f"{table}_archive" for table in NEW_TABLES} <= _tables()
+    assert {f"{table}_archive_2" for table in NEW_TABLES} <= _tables()
+    assert _rows("SELECT slug, content FROM legal_page") == [
+        {"slug": "privacy-policy", "content": "<p>One.</p>"}
+    ]
+
+
+def test_a_database_without_versions_keeps_no_archive(legacy_table):
+    _run(MIGRATION, "upgrade")
+    _run(MIGRATION, "downgrade")
+    assert "legal_page" in _tables()
+    assert not [t for t in _tables() if "_archive" in t]
+
+
+def test_the_archive_takes_the_first_free_name():
+    assert MIGRATION.archive_suffix(set()) == "_archive"
+    taken = {"legal_document_archive", "legal_acceptance_archive_2"}
+    assert MIGRATION.archive_suffix(taken) == "_archive_3"
 
 
 def _table_of(difference):

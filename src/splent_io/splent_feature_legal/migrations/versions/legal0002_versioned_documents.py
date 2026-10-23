@@ -14,16 +14,26 @@ a page said on a given day or what an account had agreed to. It becomes:
 
 Each page carries over as a document. A published page becomes its version
 1, in force since the page was last updated, with the page's text in the
-product's default language. An unpublished one becomes a draft. The kind is
-read from the slugs the catalogue seeds and the usual names
-(privacy-policy is the privacy notice), and any other page is 'other', for
-the panel to set. Sign-up asks for none of them until the panel says so.
+product's default language and no list (legal_page had none). Its text is
+carried over as it is, whoever wrote it: a page that should not stay in
+force is removed from legal_page before upgrading. An unpublished one
+becomes a draft. The kind is read from the slugs the catalogue seeds and
+the usual names in English and Spanish (privacy-policy and
+politica-de-privacidad are the privacy notice), and any other page is
+'other', for the panel to set. Sign-up asks for none of them until the
+panel says so.
 A page whose slug is now one of legal's own paths (/legal/accept,
 /legal/accepted) gets '-page' appended, or it could not be reached.
 
 The downgrade puts legal_page back with the text of each document's version
-in force, or of its latest draft (unpublished) when none is. The earlier
-versions, the other languages and the acceptances are lost.
+in force, or of its latest draft (unpublished) when none is. legal_page
+cannot hold the rest (the earlier and the scheduled versions, the other
+languages, the lists, the acceptances, which are the proof of consent), so
+the four tables are kept, renamed with an _archive suffix
+(legal_acceptance_archive...), or _archive_2 and on when an earlier
+downgrade took that name. Nothing is deleted: whoever runs the downgrade
+drops the archive once it is no longer needed. Only a database that never
+had a version drops them.
 
 Revision ID: legal0002_versioned_documents
 Revises: eb7ad7d27094
@@ -52,6 +62,14 @@ KIND_BY_SLUG = {
     "cookie-policy": "cookies",
     "legal-notice": "imprint",
     "imprint": "imprint",
+    "politica-de-privacidad": "privacy",
+    "aviso-de-privacidad": "privacy",
+    "privacidad": "privacy",
+    "condiciones-de-uso": "terms",
+    "terminos-de-uso": "terms",
+    "terminos-y-condiciones": "terms",
+    "politica-de-cookies": "cookies",
+    "aviso-legal": "imprint",
 }
 
 # The paths of legal's own pages under /legal/, which a document's slug
@@ -147,16 +165,37 @@ def _create_tables():
     )
 
 
+# The tables this revision creates, the referencing ones first.
+TABLES = (
+    "legal_acceptance",
+    "legal_document_text",
+    "legal_document_version",
+    "legal_document",
+)
+
+
 def _drop_tables():
     # Whole tables, the referencing ones first: MariaDB refuses to drop an
     # index a foreign key still needs, and a table takes its indexes along.
-    for table in (
-        "legal_acceptance",
-        "legal_document_text",
-        "legal_document_version",
-        "legal_document",
-    ):
+    for table in TABLES:
         op.drop_table(table)
+
+
+def archive_suffix(taken):
+    """The first of _archive, _archive_2... that no table in ``taken`` uses
+    yet for any of TABLES."""
+    suffix, n = "_archive", 2
+    while any(f"{table}{suffix}" in taken for table in TABLES):
+        suffix, n = f"_archive_{n}", n + 1
+    return suffix
+
+
+def _archive_tables(bind):
+    # A rename keeps every row, and the foreign keys follow the renamed
+    # tables, so the archive holds together as it was.
+    suffix = archive_suffix(set(sa.inspect(bind).get_table_names()))
+    for table in TABLES:
+        op.rename_table(table, f"{table}{suffix}")
 
 
 def _create_legal_page():
@@ -318,4 +357,7 @@ def downgrade():
                 "published": in_force is not None,
             },
         )
-    _drop_tables()
+    if bind.execute(sa.text("SELECT COUNT(*) FROM legal_document_version")).scalar():
+        _archive_tables(bind)
+    else:
+        _drop_tables()

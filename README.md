@@ -176,10 +176,31 @@ published from the panel.
 
 The migration turns each legal page into a document: a published page
 becomes its version 1, in force since it was last updated, and an
-unpublished one a draft. The privacy-policy page the catalogue seeded
-becomes the privacy notice. No document is asked at sign-up until the panel
-says so. The downgrade keeps the text of each version in force and loses
-the history, the other languages and the acceptances.
+unpublished one a draft. Its text is carried over as it is and, being
+published, is final from then on, so a page that should not stay in force
+(a text another organisation wrote, left in the database) is deleted from
+`legal_page` before upgrading, and the product's seeder writes the new one.
+The kind comes from the slug: the privacy-policy page the catalogue seeded
+becomes the privacy notice, and so do politica-de-privacidad and the other
+usual names in English and Spanish (terms, cookies, legal notice); any
+other page is "other", for the panel to set. A migrated version lists
+nothing, as before, and the panel marks it until a new version brings the
+lists. No document is asked at sign-up until the panel says so.
+
+- `LegalPage` is gone. A product seeder that built `LegalPage` rows seeds
+  `seeding.seed_documents` instead (above), with the kind of each
+  document, and replaces `splent_io.splent_feature_legal.seeders`.
+- A product that overrides `legal/page.html` gets `page` (the
+  `LegalDocument`), `version`, `text` (the `LegalDocumentText` in the
+  reader's language), `in_force`, `scheduled`, `never_in_force`,
+  `third_parties` and `cookie_groups`. `page.content`, `page.updated_at`
+  and `page.published` no longer exist.
+
+The downgrade puts `legal_page` back with the text of each version in
+force, and keeps the four versioned tables, renamed with an `_archive`
+suffix: legal_page cannot hold the history, the other languages, the lists
+or the acceptances, and those are the record of what the site said and who
+agreed. Nothing is deleted; drop the archive by hand once it is not needed.
 
 ## Access
 
