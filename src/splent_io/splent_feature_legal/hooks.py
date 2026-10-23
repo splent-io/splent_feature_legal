@@ -12,17 +12,18 @@ legal_service = service_proxy("LegalService")
 
 
 def legal_footer_links():
-    """One footer link per published legal page (privacy policy, terms...).
+    """One footer link per document with a version in force, privacy notice
+    first, then terms, cookies, legal notice and the rest.
 
-    Renders nothing when the table is not there yet (fresh product before
+    Renders nothing when the tables are not there yet (fresh product before
     db:migrate) so the footer never takes the whole page down.
     """
     try:
-        pages = legal_service.list_published()
+        links = legal_service.footer_links()
     except SQLAlchemyError:
         db.session.rollback()
         return ""
-    return render_template("hooks/footer_links.html", pages=pages)
+    return render_template("hooks/footer_links.html", links=links)
 
 
 def legal_admin_link():

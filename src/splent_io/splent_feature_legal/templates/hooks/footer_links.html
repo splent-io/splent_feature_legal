@@ -1,1 +1,1 @@
-{% for page in pages %}<li><a href="{{ url_for('legal.page', slug=page.slug) }}">{{ page.title }}</a></li>{% endfor %}
+{% for link in links %}<li><a href="{{ url_for('legal.page', slug=link.slug) }}">{{ link.title }}</a></li>{% endfor %}

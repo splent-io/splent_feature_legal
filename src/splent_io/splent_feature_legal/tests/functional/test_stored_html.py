@@ -1,9 +1,11 @@
-"""A legal page's stored HTML reaches the page cleaned, and its title stays data.
+"""A legal text's stored HTML reaches the page cleaned, and its title stays data.
 
 The page printed its content with | safe, so anyone who could edit a legal
 page could put a script on the public site. It now goes through the
 framework's rich_text filter, which keeps the formatting an editor writes
 and drops scripts, event handlers and javascript: links.
+
+The panel shows each version's text with the same filter.
 
 The delete button in the panel wrote the page's title inside its inline
 confirm(), so a title with a quote ended the script's string and the rest of
@@ -15,9 +17,8 @@ from html.parser import HTMLParser
 
 import pytest
 
-from splent_framework.db import db
 from splent_io.splent_feature_auth.repositories import UserRepository
-from splent_io.splent_feature_legal.models import LegalPage
+from splent_io.splent_feature_legal.services import LegalService
 
 # Ordinary formatting, then the three ways a stored body could run a script.
 # Each hostile part carries a marker the page must not show.
@@ -70,14 +71,18 @@ def _own_gate(no_access_policies):
     """The panel's own roles decide, with no access policy."""
 
 
-def _page(test_client, title="Privacy policy", content=BODY):
+def _page(test_client, title="Privacy policy", content=BODY, published=True):
+    """A document with one version, published or a draft. Returns the ids
+    of both."""
     with test_client.application.app_context():
-        page = LegalPage(
-            slug="privacy-policy", title=title, content=content, published=True
+        service = LegalService()
+        document = service.create_document(title, slug="privacy-policy", kind="privacy")
+        version = service.save_draft(
+            document, {"en": (title, content)}, require_default_locale=False
         )
-        db.session.add(page)
-        db.session.commit()
-        return page.id
+        if published:
+            service.publish(version)
+        return document.id, version.id
 
 
 def _sign_in_as_admin(test_client):
@@ -105,8 +110,23 @@ def test_the_public_page_cleans_the_stored_content(test_client):
         assert marker not in html
 
 
+def test_the_panel_cleans_the_stored_content(test_client):
+    document_id, version_id = _page(test_client, published=False)
+    _sign_in_as_admin(test_client)
+    response = test_client.get(f"/admin/legal/{document_id}/versions/{version_id}")
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    for kept in KEPT:
+        assert kept in html
+    for marker in DROPPED:
+        assert marker not in html
+
+
 def test_the_delete_confirm_reads_a_quoted_title_as_data(test_client):
-    page_id = _page(test_client, title=TITLE, content="<p>Terms</p>")
+    # Only a document that never published a version can be deleted.
+    page_id, _version_id = _page(
+        test_client, title=TITLE, content="<p>Terms</p>", published=False
+    )
     _sign_in_as_admin(test_client)
     response = test_client.get("/admin/legal")
     assert response.status_code == 200

@@ -18,7 +18,7 @@ from splent_framework.decorators.decorators import register_access_policy
 from splent_io.splent_feature_auth.models import User
 from splent_io.splent_feature_auth.repositories import UserRepository
 from splent_io.splent_feature_legal import legal_bp
-from splent_io.splent_feature_legal.models import LegalPage
+from splent_io.splent_feature_legal.models import LegalDocument, LegalDocumentVersion
 
 PACKAGE = "splent_io.splent_feature_legal"
 
@@ -30,34 +30,107 @@ FEATURES = "splent_io.splent_feature_"
 # What each admin POST leaves in the database, given the state before and
 # after it (see _state) and the ids _content() created.
 def _added(before, after, ids):
-    added = [after[i] for i in set(after) - set(before)]
+    added = [
+        after["documents"][i]
+        for i in set(after["documents"]) - set(before["documents"])
+    ]
     return len(added) == 1 and added[0]["title"] == "Cookies"
 
 
 def _renamed(before, after, ids):
-    return after[ids["page_id"]]["title"] == "Renamed"
+    return after["documents"][ids["document_id"]]["title"] == "Renamed"
 
 
 def _deleted(before, after, ids):
-    return set(before) - set(after) == {ids["page_id"]}
+    return set(before["documents"]) - set(after["documents"]) == {ids["empty_id"]}
+
+
+def _drafted(before, after, ids):
+    added = set(after["versions"]) - set(before["versions"])
+    return len(added) == 1 and after["versions"][added.pop()]["number"] is None
+
+
+def _draft_changed(before, after, ids):
+    return after["versions"][ids["draft_id"]]["texts"] == {"en": "<p>Changed.</p>"}
+
+
+def _published(before, after, ids):
+    return after["versions"][ids["draft_id"]]["number"] == 2
+
+
+def _draft_deleted(before, after, ids):
+    return set(before["versions"]) - set(after["versions"]) == {ids["draft_id"]}
 
 
 # Every admin view, as (method, path, form, what an allowed account gets,
-# what it changes). The paths take the id of the page _content() creates.
+# what it changes). The paths take the ids _content() creates: a document
+# with a published version and a draft, and a document with nothing
+# published, which can be deleted.
 ADMIN_ENDPOINTS = [
     ("GET", "/admin/legal", None, 200, None),
     ("GET", "/admin/legal/new", None, 200, None),
     ("POST", "/admin/legal/new", {"title": "Cookies"}, 302, _added),
-    ("GET", "/admin/legal/{page_id}/edit", None, 200, None),
-    ("POST", "/admin/legal/{page_id}/edit", {"title": "Renamed"}, 302, _renamed),
-    ("POST", "/admin/legal/{page_id}/delete", {}, 302, _deleted),
+    ("GET", "/admin/legal/{document_id}", None, 200, None),
+    ("GET", "/admin/legal/{document_id}/edit", None, 200, None),
+    (
+        "POST",
+        "/admin/legal/{document_id}/edit",
+        {"title": "Renamed", "kind": "privacy"},
+        302,
+        _renamed,
+    ),
+    ("POST", "/admin/legal/{empty_id}/delete", {}, 302, _deleted),
+    ("GET", "/admin/legal/{document_id}/versions/new", None, 200, None),
+    (
+        "POST",
+        "/admin/legal/{document_id}/versions/new",
+        {"content_en": "<p>New.</p>", "action": "save"},
+        302,
+        _drafted,
+    ),
+    ("GET", "/admin/legal/{document_id}/versions/{version_id}", None, 200, None),
+    ("GET", "/admin/legal/{document_id}/versions/{draft_id}/edit", None, 200, None),
+    (
+        "POST",
+        "/admin/legal/{document_id}/versions/{draft_id}/edit",
+        {"content_en": "<p>Changed.</p>", "action": "save"},
+        302,
+        _draft_changed,
+    ),
+    (
+        "POST",
+        "/admin/legal/{document_id}/versions/{draft_id}/publish",
+        {},
+        302,
+        _published,
+    ),
+    (
+        "POST",
+        "/admin/legal/{document_id}/versions/{draft_id}/delete",
+        {},
+        302,
+        _draft_deleted,
+    ),
 ]
+
+# The name each id of ADMIN_ENDPOINTS takes in the route's rule.
+RULE_PARAMETERS = {"empty_id": "document_id", "draft_id": "version_id"}
 
 # Every other rule the blueprint serves, open to everyone, with an address
 # that reaches it once _content() has run.
 PUBLIC_ROUTES = {
     ("GET", "/legal/<slug>"): "/legal/privacy-policy",
+    ("GET", "/legal/<slug>/versions"): "/legal/privacy-policy/versions",
+    ("GET", "/legal/<slug>/versions/<int:number>"): "/legal/privacy-policy/versions/1",
     ("GET", "/legal/<subfolder>/<path:filename>"): "/legal/js/scripts.js",
+}
+
+# The pages any signed-in account opens: what it has to accept, and what it
+# accepted. With nothing to accept, the first sends it on to the second.
+SIGNED_IN_ROUTES = {
+    ("GET", "/legal/accept"): ("/legal/accept", 302),
+    ("POST", "/legal/accept"): ("/legal/accept", 302),
+    ("GET", "/legal/accepted"): ("/legal/accepted", 200),
 }
 
 ALLOWED_ROLES = ("admin", "staff")
@@ -104,31 +177,50 @@ def _own_gate(no_access_policies):
 
 
 def _content(test_client):
-    """A published page, and the id the routes take."""
+    """A published document with a draft of its next version, a document
+    with only a draft, and the ids the routes take."""
+    from splent_io.splent_feature_legal.services import LegalService
+
     with test_client.application.app_context():
-        page = LegalPage(
-            slug="privacy-policy",
-            title="Privacy Policy",
-            content="<p>What we keep.</p>",
-            published=True,
+        service = LegalService()
+        document = service.create_document("Privacy Policy", kind="privacy")
+        version = service.save_draft(
+            document, {"en": ("Privacy Policy", "<p>What we keep.</p>")}
         )
-        db.session.add(page)
-        db.session.commit()
-        return {"page_id": page.id}
+        service.publish(version)
+        draft = service.save_draft(document, {"en": ("Privacy Policy", "<p>Next.</p>")})
+        empty = service.create_document("Imprint", kind="imprint")
+        service.save_draft(empty, {"en": ("Imprint", "<p>Not yet.</p>")})
+        return {
+            "document_id": document.id,
+            "version_id": version.id,
+            "draft_id": draft.id,
+            "empty_id": empty.id,
+        }
 
 
 def _state(test_client):
-    """Everything the admin views can change, by page id."""
+    """Everything the admin views can change: documents and versions."""
     with test_client.application.app_context():
         db.session.expire_all()
         return {
-            p.id: {
-                "title": p.title,
-                "slug": p.slug,
-                "content": p.content,
-                "published": p.published,
-            }
-            for p in LegalPage.query.all()
+            "documents": {
+                d.id: {
+                    "title": d.title,
+                    "slug": d.slug,
+                    "kind": d.kind,
+                    "acceptance_required": d.acceptance_required,
+                }
+                for d in LegalDocument.query.all()
+            },
+            "versions": {
+                v.id: {
+                    "number": v.number,
+                    "effective_at": v.effective_at,
+                    "texts": {t.locale: t.content for t in v.texts},
+                }
+                for v in LegalDocumentVersion.query.all()
+            },
         }
 
 
@@ -165,16 +257,25 @@ def _served_routes(app):
 def test_every_route_is_classified(test_client):
     """A new route of any kind fails here until someone classifies it.
 
-    An admin route joins ADMIN_ENDPOINTS, so its gate is tested. Any other
-    route joins PUBLIC_ROUTES, so serving it to everyone is a decision.
+    An admin route joins ADMIN_ENDPOINTS, so its gate is tested. A page for
+    any signed-in account joins SIGNED_IN_ROUTES, and any other route
+    PUBLIC_ROUTES, so serving it to everyone is a decision.
     """
     gated = {
-        (method, re.sub(r"\{(\w+)\}", r"<int:\1>", path))
+        (
+            method,
+            re.sub(
+                r"\{(\w+)\}",
+                lambda m: f"<int:{RULE_PARAMETERS.get(m[1], m[1])}>",
+                path,
+            ),
+        )
         for method, path, *_rest in ADMIN_ENDPOINTS
     }
     assert all(rule.startswith("/admin") for _method, rule in gated)
-    assert not any(rule.startswith("/admin") for _method, rule in PUBLIC_ROUTES)
-    assert _served_routes(test_client.application) == gated | set(PUBLIC_ROUTES)
+    open_routes = set(PUBLIC_ROUTES) | set(SIGNED_IN_ROUTES)
+    assert not any(rule.startswith("/admin") for _method, rule in open_routes)
+    assert _served_routes(test_client.application) == gated | open_routes
 
 
 def _bare_app():
@@ -241,6 +342,25 @@ def test_the_public_routes_open_without_an_account(test_client, route):
     method, _rule = route
     response = test_client.open(PUBLIC_ROUTES[route], method=method)
     assert response.status_code == 200
+
+
+@pytest.mark.parametrize("route", sorted(SIGNED_IN_ROUTES), ids=" ".join)
+def test_the_signed_in_pages_ask_for_an_account(test_client, route):
+    method, _rule = route
+    url, _status = SIGNED_IN_ROUTES[route]
+    response = test_client.open(url, method=method)
+    assert response.status_code == 302
+    assert "/login" in response.headers["Location"]
+
+
+@pytest.mark.parametrize("route", sorted(SIGNED_IN_ROUTES), ids=" ".join)
+def test_a_plain_account_opens_the_signed_in_pages(test_client, route):
+    _sign_in(test_client, "user")
+    method, _rule = route
+    url, status = SIGNED_IN_ROUTES[route]
+    response = test_client.open(url, method=method)
+    assert response.status_code == status
+    assert "/login" not in response.headers.get("Location", "")
 
 
 @pytest.mark.parametrize("endpoint", ADMIN_ENDPOINTS, ids=_endpoint_id)

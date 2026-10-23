@@ -1,0 +1,30 @@
+{# The cookies the features of this product declared (register_cookie),
+   by category. Drawn after the cookie policy's own text. #}
+<section class="legal-registry prose">
+    <h2>{{ _('Cookies this site sets') }}</h2>
+    {% for category, items in cookie_groups %}
+    <h3>{{ legal_cookie_categories[category] }}</h3>
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">{{ _('Cookie') }}</th>
+                    <th scope="col">{{ _('Purpose') }}</th>
+                    <th scope="col">{{ _('Duration') }}</th>
+                    <th scope="col">{{ _('Set by') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for cookie in items %}
+                <tr>
+                    <td><code>{{ cookie.name }}</code></td>
+                    <td>{{ cookie.purpose }}</td>
+                    <td>{{ cookie.duration }}</td>
+                    <td>{{ cookie.provider or _('This site') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endfor %}
+</section>

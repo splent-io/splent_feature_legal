@@ -37,17 +37,17 @@ cli_version = "1.19.0"
 # and provides.routes_manual (routes built from configuration at
 # registration time, which have no literal path to find in source).
 [tool.splent.contract]
-description = "Legal pages (privacy policy, terms, cookies) with public pages, footer links and admin CRUD"
+description = "Versioned legal documents (privacy notice, terms, cookies) with their history, acceptance at sign-up, the third parties and cookies the features declare, footer links and a panel"
 archetype = "full"
 
 [tool.splent.contract.provides]
-routes     = ["/admin/legal", "/admin/legal/<int:page_id>/delete", "/admin/legal/<int:page_id>/edit", "/admin/legal/new", "/legal/<slug>"]
+routes     = ["/admin/legal", "/admin/legal/<int:document_id>", "/admin/legal/<int:document_id>/delete", "/admin/legal/<int:document_id>/edit", "/admin/legal/<int:document_id>/versions/<int:version_id>", "/admin/legal/<int:document_id>/versions/<int:version_id>/delete", "/admin/legal/<int:document_id>/versions/<int:version_id>/edit", "/admin/legal/<int:document_id>/versions/<int:version_id>/publish", "/admin/legal/<int:document_id>/versions/new", "/admin/legal/new", "/legal/<slug>", "/legal/<slug>/versions", "/legal/<slug>/versions/<int:number>", "/legal/accept", "/legal/accepted"]
 blueprints = ["legal_bp"]
-models     = ["LegalPage"]
+models     = ["LegalAcceptance", "LegalDocument", "LegalDocumentText", "LegalDocumentVersion"]
 commands   = ["hello"]
 hooks      = ["layout.authenticated_sidebar", "layout.footer"]
 services   = ["LegalService"]
-signals    = []
+signals    = ["legal-document-published"]
 translations = ["es"]
 docker     = []
 
@@ -56,13 +56,14 @@ hello = { usage = "", help = "Example command, replace it with your own." }
 
 [tool.splent.contract.requires]
 features = []
-env_vars = []
-signals  = []
+features_optional = ["auth", "signup"]
+env_vars = ["LEGAL_ACCEPTANCE_GATE"]
+signals  = ["user-deleting", "user-registered"]
 
 [tool.splent.contract.extensible]
 services  = ["LegalService"]
-templates = ["hooks/footer_links.html", "legal/admin/form.html", "legal/admin/list.html", "legal/page.html"]
-models    = ["LegalPage"]
+templates = ["hooks/footer_links.html", "legal/accept.html", "legal/accepted.html", "legal/admin/document.html", "legal/admin/form.html", "legal/admin/list.html", "legal/admin/version.html", "legal/admin/version_form.html", "legal/page.html", "legal/versions.html"]
+models    = ["LegalAcceptance", "LegalDocument", "LegalDocumentText", "LegalDocumentVersion"]
 hooks     = ["layout.authenticated_sidebar", "layout.footer"]
 routes    = true
 
@@ -81,3 +82,7 @@ routes    = true
 # becomes a comma separated string. Keys ending in _HOST_PORT get the
 # product's port offset, so two products can run at once.
 [tool.splent.config]
+# A signed-in account with a required text to accept (one it never
+# accepted, or a version that asks again) is sent to /legal/accept before
+# any other page. false asks only at sign-up.
+LEGAL_ACCEPTANCE_GATE = true

@@ -1,0 +1,7 @@
+{# The acceptance box for a form that is not signup's (LegalService.acceptance_box):
+   the same checkbox and sentence, with the token of the versions it shows. #}
+<div class="form-field form-check mb-3">
+    <input class="form-check-input{{ ' is-invalid' if error else '' }}" type="checkbox" id="{{ name }}" name="{{ name }}" value="{{ token }}">
+    <label class="form-check-label" for="{{ name }}">{{ sentence }}</label>
+    {% if error %}<p class="form-error text-danger small">{{ error }}</p>{% endif %}
+</div>

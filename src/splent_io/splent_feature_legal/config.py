@@ -12,13 +12,19 @@ disagreeing means behaviour depends on whether product:env --merge has run.
 To regenerate from source code: splent feature:inject-config splent_feature_legal
 """
 
-import os  # noqa: F401 (used when adding env vars below)
+import os
 
 
 def inject_config(app):
+    # An unset or empty value keeps the gate on: a blank line in a .env
+    # must not quietly stop asking for the texts an account has to accept.
+    gate = os.getenv("LEGAL_ACCEPTANCE_GATE", "")
     app.config.update(
         {
-            # Add your feature's env vars here, e.g.:
-            # "LEGAL_PATH": os.getenv("LEGAL_PATH", "legal"),
+            # A signed-in account with a required text to accept (one it
+            # never accepted, or a version that asks again) is sent to
+            # /legal/accept before any other page. A product that asks only
+            # at sign-up sets this to false.
+            "LEGAL_ACCEPTANCE_GATE": gate.strip().lower() not in ("0", "false", "no"),
         }
     )

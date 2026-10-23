@@ -1,0 +1,36 @@
+{% extends shell('public') %}
+
+{% block title %}{{ _('Legal texts you accepted') }} | {{ SPLENT_APP }}{% endblock %}
+
+{% block hero %}
+    {{ render_block('hero', eyebrow=_('Legal'), title=_('Legal texts you accepted')) }}
+{% endblock %}
+
+{% block content %}
+<article class="container section">
+    {% if acceptances %}
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">{{ _('Text') }}</th>
+                    <th scope="col">{{ _('Version') }}</th>
+                    <th scope="col">{{ _('Accepted on') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in acceptances %}
+                <tr>
+                    <td><a href="{{ url_for('legal.version', slug=a.version.document.slug, number=a.version.number) }}">{{ titles[a.id] }}</a></td>
+                    <td>{{ a.version.number }}</td>
+                    <td>{{ a.accepted_at | dateformat('long') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p>{{ _('You have not accepted any legal text on this site.') }}</p>
+    {% endif %}
+</article>
+{% endblock %}

@@ -1,0 +1,33 @@
+{# The third parties the features of this product declared
+   (register_third_party). Drawn after the privacy notice's own text, and
+   only when some are declared: an empty list would claim there are none. #}
+<section class="legal-registry prose">
+    <h2>{{ _('Services that receive personal data') }}</h2>
+    <p>{{ _('This site relies on the following services. Each one receives only the data listed next to it.') }}</p>
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">{{ _('Service') }}</th>
+                    <th scope="col">{{ _('Purpose') }}</th>
+                    <th scope="col">{{ _('Data it receives') }}</th>
+                    <th scope="col">{{ _('Where') }}</th>
+                    <th scope="col">{{ _('Legal basis') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for party in third_parties %}
+                <tr>
+                    <td>
+                        {% if party.privacy_url %}<a href="{{ party.privacy_url }}" rel="noopener">{{ party.name }}</a>{% else %}{{ party.name }}{% endif %}
+                    </td>
+                    <td>{{ party.purpose }}</td>
+                    <td>{{ party.data | join('; ') }}</td>
+                    <td>{{ party.country }}</td>
+                    <td>{{ party.legal_basis }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>

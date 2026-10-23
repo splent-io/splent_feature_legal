@@ -5,30 +5,25 @@ Functional tests use Flask's test client to exercise full HTTP
 request/response cycles (GET, POST, redirects, rendered HTML).
 """
 
-from splent_framework.db import db
+from datetime import timedelta
 
-from splent_io.splent_feature_legal.models import LegalPage
-
-
-def _create_page(app, slug="privacy-policy", published=True):
-    with app.app_context():
-        page = LegalPage(
-            slug=slug,
-            title="Privacy Policy",
-            content="<p><strong>Data Controller.</strong> DIVERSO LAB.</p>",
-            published=published,
-        )
-        db.session.add(page)
-        db.session.commit()
+from splent_io.splent_feature_legal.models import utcnow
 
 
-def test_page_renders_seeded_content(test_client):
-    """A published legal page is served with its title and HTML content."""
-    _create_page(test_client.application)
+def _tomorrow():
+    return (utcnow() + timedelta(days=1)).date()
+
+
+def test_page_renders_the_version_in_force(test_client, make_document):
+    """A legal page is served with its title, its HTML and its version."""
+    with test_client.application.app_context():
+        make_document(content="<p><strong>Data Controller.</strong> Someone.</p>")
     response = test_client.get("/legal/privacy-policy")
     assert response.status_code == 200
-    assert b"Privacy Policy" in response.data
-    assert b"<strong>Data Controller.</strong>" in response.data
+    html = response.get_data(as_text=True)
+    assert "Privacy Policy" in html
+    assert "<strong>Data Controller.</strong>" in html
+    assert "Version 1" in html
 
 
 def test_unknown_page_returns_404(test_client):
@@ -37,11 +32,140 @@ def test_unknown_page_returns_404(test_client):
     assert response.status_code == 404
 
 
-def test_unpublished_page_is_hidden(test_client):
-    """An unpublished legal page is not served publicly."""
-    _create_page(test_client.application, slug="terms", published=False)
-    response = test_client.get("/legal/terms")
-    assert response.status_code == 404
+def test_a_document_with_only_a_draft_is_hidden(test_client, make_document):
+    """A document that never published a version is not served."""
+    with test_client.application.app_context():
+        make_document("terms", title="Terms", kind="terms", published=False)
+    assert test_client.get("/legal/terms").status_code == 404
+    assert test_client.get("/legal/terms/versions").status_code == 404
+    assert test_client.get("/legal/terms/versions/1").status_code == 404
+
+
+def test_an_earlier_version_stays_readable(test_client, make_document, add_version):
+    """Publishing version 2 keeps version 1 at its own address, marked as
+    replaced, and the page itself shows version 2."""
+    with test_client.application.app_context():
+        document_id, _first = make_document(content="<p>The first words.</p>")
+        add_version(
+            document_id, content="<p>The second words.</p>", change_summary="Clearer"
+        )
+
+    current = test_client.get("/legal/privacy-policy").get_data(as_text=True)
+    assert "The second words." in current
+    assert "The first words." not in current
+
+    first = test_client.get("/legal/privacy-policy/versions/1")
+    assert first.status_code == 200
+    first = first.get_data(as_text=True)
+    assert "The first words." in first
+    assert "until a later version replaced it" in first
+
+    history = test_client.get("/legal/privacy-policy/versions").get_data(as_text=True)
+    assert "/legal/privacy-policy/versions/1" in history
+    assert "/legal/privacy-policy/versions/2" in history
+    assert "Clearer" in history
+
+
+def test_a_scheduled_version_is_announced_and_readable(
+    test_client, make_document, add_version
+):
+    with test_client.application.app_context():
+        document_id, _first = make_document(content="<p>Now.</p>")
+        add_version(document_id, content="<p>Soon.</p>", effective_on=_tomorrow())
+    page = test_client.get("/legal/privacy-policy").get_data(as_text=True)
+    assert "Now." in page
+    assert "comes into force on" in page
+    later = test_client.get("/legal/privacy-policy/versions/2").get_data(as_text=True)
+    assert "Soon." in later
+
+
+def test_the_page_follows_the_reader_language(test_client, make_document):
+    app = test_client.application
+    supported = app.config.get("BABEL_SUPPORTED_LOCALES")
+    app.config["BABEL_SUPPORTED_LOCALES"] = ["en", "es"]
+    try:
+        with app.app_context():
+            make_document(
+                texts={
+                    "en": ("Privacy notice", "<p>In English.</p>"),
+                    "es": ("Aviso de privacidad", "<p>En español.</p>"),
+                }
+            )
+        with test_client.session_transaction() as session:
+            session["locale"] = "es"
+        page = test_client.get("/legal/privacy-policy").get_data(as_text=True)
+        assert "Aviso de privacidad" in page
+        assert "En español." in page
+    finally:
+        app.config["BABEL_SUPPORTED_LOCALES"] = supported
+
+
+def test_the_privacy_notice_lists_the_declared_third_parties(
+    test_client, make_document, add_version, legal_registry
+):
+    legal_registry.register_third_party(
+        "zenodo",
+        "Zenodo (CERN)",
+        purpose="Publishes the datasets you deposit.",
+        data=["Names and ORCID iDs of the authors"],
+        country="Switzerland",
+        legal_basis="Performance of the deposit",
+        hosts=["zenodo.org"],
+    )
+    with test_client.application.app_context():
+        document_id, _first = make_document()
+    page = test_client.get("/legal/privacy-policy").get_data(as_text=True)
+    assert "Zenodo (CERN)" in page
+    assert "Names and ORCID iDs of the authors" in page
+
+    # A replaced version is the record of what it said, without today's list.
+    with test_client.application.app_context():
+        add_version(document_id)
+    first = test_client.get("/legal/privacy-policy/versions/1").get_data(as_text=True)
+    assert "Zenodo (CERN)" not in first
+
+
+def test_no_list_claims_there_are_no_third_parties(
+    test_client, make_document, legal_registry
+):
+    with test_client.application.app_context():
+        make_document()
+    page = test_client.get("/legal/privacy-policy").get_data(as_text=True)
+    assert "Services that receive personal data" not in page
+
+
+def test_the_cookie_policy_lists_the_declared_cookies(
+    test_client, make_document, legal_registry
+):
+    legal_registry.register_cookie(
+        "remember_token",
+        category="necessary",
+        purpose="Keeps you signed in when you ask to be remembered.",
+        duration="1 year",
+    )
+    legal_registry.register_cookie(
+        "_pk_id", category="analytics", purpose="Counts visits.", duration="13 months"
+    )
+    with test_client.application.app_context():
+        make_document("cookie-policy", title="Cookies", kind="cookies")
+    page = test_client.get("/legal/cookie-policy").get_data(as_text=True)
+    assert "remember_token" in page
+    assert "Keeps you signed in when you ask to be remembered." in page
+    assert page.index("Strictly necessary") < page.index("Analytics")
+    assert page.index("remember_token") < page.index("_pk_id")
+
+
+def test_the_footer_links_the_documents_in_force(test_client, make_document):
+    from splent_io.splent_feature_legal.hooks import legal_footer_links
+
+    with test_client.application.app_context():
+        make_document("terms", title="Terms of use", kind="terms")
+        make_document("privacy-policy", title="Privacy notice", kind="privacy")
+        make_document("draft", title="Draft", kind="other", published=False)
+    with test_client.application.test_request_context():
+        html = legal_footer_links()
+    assert html.index("/legal/privacy-policy") < html.index("/legal/terms")
+    assert "/legal/draft" not in html
 
 
 def test_admin_index_requires_login(test_client):

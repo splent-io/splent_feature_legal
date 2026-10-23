@@ -1,0 +1,79 @@
+{% extends shell('app') %}
+
+{% block title %}{{ page.title }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-column align-items-start gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-0">{{ page.title }}</h1>
+        <p class="text-muted mb-0">
+            {{ legal_kind_labels.get(page.kind, page.kind) }} · /legal/{{ page.slug }}
+            {% if page.acceptance_required %} · {{ _('Asked at sign-up') }}{% endif %}
+        </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('legal.admin_index') }}" class="btn btn-outline-secondary">← {{ _('Back to legal pages') }}</a>
+        <a href="{{ url_for('legal.admin_new_version', document_id=page.id) }}" class="btn btn-primary">+ {{ _('New version') }}</a>
+        <a href="{{ url_for('legal.admin_edit', document_id=page.id) }}" class="btn btn-outline-secondary">{{ _('Settings') }}</a>
+        {% if in_force %}
+        <a href="{{ url_for('legal.page', slug=page.slug) }}" class="btn btn-outline-secondary" target="_blank" rel="noopener">{{ _('Open the public page') }}</a>
+        {% endif %}
+    </div>
+</div>
+
+{% include "legal/admin/_flashes.html" %}
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">{{ _('Version') }}</th>
+                    <th scope="col">{{ _('In force from') }}</th>
+                    <th scope="col">{{ _('What changed') }}</th>
+                    <th scope="col">{{ _('Accepted by') }}</th>
+                    <th scope="col"></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for v in versions %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('legal.admin_version', document_id=page.id, version_id=v.id) }}">
+                            {{ _('Version %(number)s', number=v.number) if v.number else _('Draft') }}
+                        </a>
+                        {% include "legal/admin/_status.html" %}
+                        {% if v.requires_reacceptance %}<span class="badge bg-light text-dark">{{ _('Asks again') }}</span>{% endif %}
+                        <div class="text-muted small">{{ v.texts | map(attribute='locale') | join(', ') }}</div>
+                    </td>
+                    <td class="text-muted small">
+                        {% if v.effective_at %}{{ v.effective_at | dateformat('medium') }}{% elif v.is_draft %}{{ _('When published') }}{% endif %}
+                    </td>
+                    <td class="small">{{ v.change_summary }}</td>
+                    <td class="text-muted small">{% if not v.is_draft %}{{ counts.get(v.id, 0) }}{% endif %}</td>
+                    <td style="width:230px" class="text-end">
+                        {% if v.is_draft %}
+                        <a href="{{ url_for('legal.admin_edit_version', document_id=page.id, version_id=v.id) }}" class="btn btn-sm btn-outline-primary">{{ _('Edit') }}</a>
+                        <form method="POST" action="{{ url_for('legal.admin_publish', document_id=page.id, version_id=v.id) }}" class="d-inline" data-confirm="{{ _('Publish this draft? A published version can no longer change.') }}" onsubmit="return confirm(this.dataset.confirm)">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="btn btn-sm btn-success" type="submit">{{ _('Publish') }}</button>
+                        </form>
+                        <form method="POST" action="{{ url_for('legal.admin_delete_version', document_id=page.id, version_id=v.id) }}" class="d-inline" data-confirm="{{ _('Delete this draft?') }}" onsubmit="return confirm(this.dataset.confirm)">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button class="btn btn-sm btn-outline-danger" type="submit" title="{{ _('Delete') }}"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+                        </form>
+                        {% else %}
+                        <a href="{{ url_for('legal.version', slug=page.slug, number=v.number) }}" class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener">{{ _('Public page') }}</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-muted">{{ _('No versions yet. Write the first one.') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends shell('public') %}
+
+{% block title %}{{ _('Versions') }} · {{ title }} | {{ SPLENT_APP }}{% endblock %}
+
+{% block hero %}
+    {{ render_block('hero', eyebrow=_('Legal'), title=title) }}
+{% endblock %}
+
+{% block content %}
+<article class="container section">
+    <h2>{{ _('All versions') }}</h2>
+    <p>{{ _('Every version this site has published, newest first. Earlier versions stay readable as they were.') }}</p>
+    <ol class="legal-versions" reversed>
+        {% for v in history %}
+        <li>
+            <a href="{{ url_for('legal.version', slug=page.slug, number=v.number) }}">{{ _('Version %(number)s', number=v.number) }}</a>
+            {% if in_force and v.id == in_force.id %}
+                · <strong>{{ _('In force since %(date)s', date=v.effective_at | dateformat('long')) }}</strong>
+            {% elif v.effective_at > now %}
+                · {{ _('In force from %(date)s', date=v.effective_at | dateformat('long')) }}
+            {% else %}
+                · {{ _('In force from %(date)s, since replaced', date=v.effective_at | dateformat('long')) }}
+            {% endif %}
+            {% if v.requires_reacceptance %} · {{ _('Asked to be accepted again') }}{% endif %}
+            {% if v.change_summary %}<p class="card__meta">{{ v.change_summary }}</p>{% endif %}
+        </li>
+        {% endfor %}
+    </ol>
+</article>
+{% endblock %}

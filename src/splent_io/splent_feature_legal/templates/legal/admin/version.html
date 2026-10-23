@@ -1,0 +1,38 @@
+{% extends shell('app') %}
+
+{% block title %}{{ _('Version %(number)s', number=version.number) if version.number else _('Draft') }} · {{ page.title }}{% endblock %}
+
+{% block content %}
+{% set v = version %}
+<div class="d-flex flex-column align-items-start gap-2 mb-4">
+    <div>
+        <h1 class="h3 mb-0">{{ page.title }} · {{ _('Version %(number)s', number=v.number) if v.number else _('Draft') }} {% include "legal/admin/_status.html" %}</h1>
+        <p class="text-muted mb-0">
+            {% if v.is_draft %}
+                {% if v.effective_at %}{{ _('Planned for %(date)s.', date=v.effective_at | dateformat('long')) }}{% else %}{{ _('Comes into force when published.') }}{% endif %}
+            {% else %}
+                {{ _('Published on %(date)s, in force from %(effective)s.', date=v.published_at | dateformat('long'), effective=v.effective_at | dateformat('long')) }}
+                {{ ngettext('Accepted by %(num)d account.', 'Accepted by %(num)d accounts.', counts.get(v.id, 0)) }}
+            {% endif %}
+            {% if v.requires_reacceptance %}{{ _('Accounts that accepted an earlier version are asked again.') }}{% endif %}
+        </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('legal.admin_document', document_id=page.id) }}" class="btn btn-outline-secondary">← {{ _('Back to %(title)s', title=page.title) }}</a>
+        {% if v.is_draft %}
+        <a href="{{ url_for('legal.admin_edit_version', document_id=page.id, version_id=v.id) }}" class="btn btn-outline-primary">{{ _('Edit') }}</a>
+        {% endif %}
+    </div>
+</div>
+
+{% include "legal/admin/_flashes.html" %}
+
+{% if v.change_summary %}<p><strong>{{ _('What changed') }}:</strong> {{ v.change_summary }}</p>{% endif %}
+
+{% for text in v.texts %}
+<div class="card mb-3">
+    <div class="card-header"><strong>{{ text.title }}</strong> <span class="text-muted small">({{ text.locale }})</span></div>
+    <div class="card-body prose">{{ text.content | rich_text }}</div>
+</div>
+{% endfor %}
+{% endblock %}

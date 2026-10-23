@@ -125,3 +125,12 @@ def test_a_cookie_has_a_known_category(legal_registry):
             "", category="necessary", purpose="Nothing", duration="1 day"
         )
 
+
+def test_legal_declares_the_session_cookie(test_app):
+    """Every product sets the framework's session cookie, and legal lists it
+    under the name the product gives it."""
+    from splent_io.splent_feature_legal import registry
+
+    with test_app.test_request_context():
+        names = [c["name"] for c in registry.cookies()]
+        assert test_app.config.get("SESSION_COOKIE_NAME", "session") in names
