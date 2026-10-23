@@ -139,6 +139,7 @@ def _render_version(document, version, in_force):
         text=legal_service.text_for(version),
         in_force=in_force,
         scheduled=legal_service.scheduled_version(document),
+        never_in_force=legal_service.never_in_force(document),
         has_history=len(legal_service.history(document)) > 1,
         now=now,
         third_parties=(
@@ -174,6 +175,7 @@ def versions(slug):
         page=document,
         history=history,
         in_force=legal_service.version_in_force(document),
+        never_in_force=legal_service.never_in_force(document),
         title=legal_service.title_for(document),
         now=utcnow(),
     )
@@ -291,6 +293,7 @@ def admin_document(document_id):
             reverse=True,
         ),
         in_force=legal_service.version_in_force(document),
+        never_in_force=legal_service.never_in_force(document),
         counts=legal_service.acceptance_counts(document),
         now=utcnow(),
     )
@@ -415,6 +418,7 @@ def admin_version(document_id, version_id):
         page=document,
         version=shown,
         in_force=legal_service.version_in_force(document),
+        never_in_force=legal_service.never_in_force(document),
         counts=legal_service.acceptance_counts(document),
         now=utcnow(),
     )

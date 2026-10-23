@@ -34,6 +34,7 @@ provider's "complete your sign-up" step) asks for the acceptance this way::
 from datetime import date, datetime, time
 
 from flask import current_app, has_app_context, render_template
+from flask_babel import format_date
 from flask_babel import gettext as _
 from markupsafe import Markup
 
@@ -119,10 +120,35 @@ class LegalService(BaseService):
     def scheduled_version(
         self, document: LegalDocument, at: datetime | None = None
     ) -> LegalDocumentVersion | None:
-        """The next published version whose date has not come yet."""
+        """The next published version to come into force after ``at``."""
         at = at or utcnow()
-        later = [v for v in document.versions if not v.is_draft and v.effective_at > at]
-        return min(later, key=lambda v: v.number) if later else None
+        skipped = self.never_in_force(document)
+        later = [
+            v
+            for v in document.versions
+            if not v.is_draft and v.effective_at > at and v.id not in skipped
+        ]
+        return min(later, key=lambda v: v.effective_at) if later else None
+
+    def never_in_force(self, document: LegalDocument) -> set[int]:
+        """The ids of the published versions a later one replaced before
+        their day came.
+
+        A scheduled version is final like any other, so correcting it is a
+        new version for the same day, which takes its place: the earlier
+        one is never in force.
+        """
+        published = [v for v in document.versions if not v.is_draft]
+        return {
+            v.id
+            for v in published
+            if any(
+                w.number > v.number
+                and w.effective_at <= v.effective_at
+                and w.published_at < v.effective_at
+                for w in published
+            )
+        }
 
     def list_published(self) -> list[LegalDocument]:
         """The documents with a version in force, in footer order: by kind
@@ -320,8 +346,28 @@ class LegalService(BaseService):
             raise LegalError(_("A version without a text cannot be published."))
         now = utcnow()
         planned = draft.effective_at.date() if draft.effective_at else None
+        effective_at = effective_from(planned, now)
+        # The numbers follow the days the versions come into force: one
+        # coming into force before a scheduled one would replace it for good.
+        # Scheduled means for a later day, which a database that rounds the
+        # seconds of the version in force cannot blur.
+        latest = self.repository.latest_to_come_into_force(draft.document_id)
+        if (
+            latest is not None
+            and latest.effective_at.date() > now.date()
+            and effective_at < latest.effective_at
+        ):
+            raise LegalError(
+                _(
+                    "Version %(number)s comes into force on %(date)s, and a "
+                    "later version cannot come into force before it. Plan "
+                    "this one for that day, to replace it, or for a later one.",
+                    number=latest.number,
+                    date=format_date(latest.effective_at, "long"),
+                )
+            )
         draft.number = self.repository.last_number(draft.document_id) + 1
-        draft.effective_at = effective_from(planned, now)
+        draft.effective_at = effective_at
         draft.published_at = now
         draft.published_by_id = user_id
         db.session.commit()

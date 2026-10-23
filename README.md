@@ -32,6 +32,13 @@ the ORM is beyond the models' reach. A typo fixed is a new version, so what
 a page said on a given day, and what each account accepted, can always be
 shown again.
 
+The numbers follow the days the versions come into force. A version cannot
+come into force before one already scheduled, which it would replace for
+good: the panel refuses it and asks for that day or a later one. A version
+published for the same day as a scheduled one takes its place, which is how
+a scheduled version is corrected; the one it replaced is marked as never in
+force.
+
 - `/legal/<slug>` shows the version in force, and says when a later one is
   scheduled.
 - `/legal/<slug>/versions` lists every published version, newest first.

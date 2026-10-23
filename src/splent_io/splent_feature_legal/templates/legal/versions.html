@@ -16,6 +16,8 @@
             <a href="{{ url_for('legal.version', slug=page.slug, number=v.number) }}">{{ _('Version %(number)s', number=v.number) }}</a>
             {% if in_force and v.id == in_force.id %}
                 · <strong>{{ _('In force since %(date)s', date=v.effective_at | dateformat('long')) }}</strong>
+            {% elif v.id in never_in_force %}
+                · {{ _('Replaced before its day came, never in force') }}
             {% elif v.effective_at > now %}
                 · {{ _('In force from %(date)s', date=v.effective_at | dateformat('long')) }}
             {% else %}

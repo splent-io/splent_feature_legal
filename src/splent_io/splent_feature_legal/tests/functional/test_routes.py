@@ -125,6 +125,25 @@ def test_the_privacy_notice_lists_the_declared_third_parties(
     assert "Zenodo (CERN)" not in first
 
 
+def test_a_version_published_for_a_scheduled_day_takes_its_place(
+    test_client, make_document, add_version
+):
+    """Correcting a scheduled version is a new one for the same day. The
+    page announces the correction, and the one it replaced says it never
+    came into force."""
+    day = (utcnow() + timedelta(days=10)).date()
+    with test_client.application.app_context():
+        document_id, _first = make_document(content="<p>Now.</p>")
+        add_version(document_id, content="<p>Soon, with a typo.</p>", effective_on=day)
+        add_version(document_id, content="<p>Soon.</p>", effective_on=day)
+    page = test_client.get("/legal/privacy-policy").get_data(as_text=True)
+    assert "Version 3 comes into force on" in page
+    second = test_client.get("/legal/privacy-policy/versions/2").get_data(as_text=True)
+    assert "It is never in force." in second
+    history = test_client.get("/legal/privacy-policy/versions").get_data(as_text=True)
+    assert "never in force" in history
+
+
 def test_no_list_claims_there_are_no_third_parties(
     test_client, make_document, legal_registry
 ):

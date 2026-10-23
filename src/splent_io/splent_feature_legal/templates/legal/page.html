@@ -11,6 +11,8 @@
     <p class="card__meta">
         {% if in_force and version.id == in_force.id %}
             {{ _('Version %(number)s, in force since %(date)s.', number=version.number, date=version.effective_at | dateformat('long')) }}
+        {% elif version.id in never_in_force %}
+            {{ _('Version %(number)s, replaced by a later version before its day came. It is never in force.', number=version.number) }}
         {% elif version.effective_at > now %}
             {{ _('Version %(number)s, in force from %(date)s.', number=version.number, date=version.effective_at | dateformat('long')) }}
         {% else %}

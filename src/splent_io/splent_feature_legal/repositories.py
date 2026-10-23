@@ -100,6 +100,23 @@ class LegalRepository(BaseRepository):
     def get_version(self, version_id: int) -> LegalDocumentVersion | None:
         return self.session.get(LegalDocumentVersion, version_id)
 
+    def latest_to_come_into_force(
+        self, document_id: int
+    ) -> LegalDocumentVersion | None:
+        """The published version with the latest day of coming into force:
+        a scheduled one when there is one, else the one in force."""
+        return (
+            LegalDocumentVersion.query.filter(
+                LegalDocumentVersion.document_id == document_id,
+                LegalDocumentVersion.published_at.isnot(None),
+            )
+            .order_by(
+                LegalDocumentVersion.effective_at.desc(),
+                LegalDocumentVersion.number.desc(),
+            )
+            .first()
+        )
+
     def last_number(self, document_id: int) -> int:
         number = (
             self.session.query(func.max(LegalDocumentVersion.number))

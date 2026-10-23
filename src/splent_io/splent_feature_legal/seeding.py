@@ -60,7 +60,8 @@ def seed_documents(documents, published_by_id: int | None = None) -> list:
 
     Raises:
         services.LegalError: on a document or a version legal refuses (no
-            title, an unknown kind, a version without text).
+            title, an unknown kind, a version without text, a version
+            planned before an earlier one that is scheduled).
     """
     service = LegalService()
     created = []

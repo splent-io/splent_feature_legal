@@ -200,6 +200,48 @@ def test_a_draft_still_changes_after_a_commit(test_client, make_document):
         )
 
 
+def test_a_later_version_never_comes_into_force_before_a_scheduled_one(
+    test_client, make_document, add_version
+):
+    """A version that came into force before a scheduled one would replace
+    it for good. It has to be planned for that day, where it takes the
+    scheduled one's place, or for a later one."""
+    in_ten_days = (utcnow() + timedelta(days=10)).date()
+    with test_client.application.app_context():
+        document_id, first_id = make_document()
+        second_id = add_version(document_id, effective_on=in_ten_days)
+        service = LegalService()
+        for day in (None, in_ten_days - timedelta(days=5)):
+            draft = service.save_draft(
+                service.get_by_id(document_id),
+                {"en": ("T", "<p>Too early.</p>")},
+                effective_on=day,
+            )
+            with pytest.raises(LegalError, match="Version 2 comes into force on"):
+                service.publish(draft)
+            db.session.rollback()
+            service.delete_draft(service.get_version(draft.id))
+
+        document = service.get_by_id(document_id)
+        assert service.version_in_force(document).id == first_id
+        assert service.scheduled_version(document).id == second_id
+        assert service.never_in_force(document) == set()
+
+        third_id = add_version(document_id, effective_on=in_ten_days)
+        document = service.get_by_id(document_id)
+        assert service.scheduled_version(document).id == third_id
+        assert service.never_in_force(document) == {second_id}
+        later = utcnow() + timedelta(days=20)
+        assert service.version_in_force(document, later).id == third_id
+
+        fourth_id = add_version(
+            document_id, effective_on=in_ten_days + timedelta(days=1)
+        )
+        document = service.get_by_id(document_id)
+        assert service.never_in_force(document) == {second_id}
+        assert service.version_in_force(document, later).id == fourth_id
+
+
 def test_the_service_refuses_to_edit_or_delete_what_was_published(
     test_client, make_document
 ):
