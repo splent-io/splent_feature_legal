@@ -20,7 +20,11 @@ from splent_io.splent_feature_legal.models import (
     PublishedVersionIsFinal,
     utcnow,
 )
-from splent_io.splent_feature_legal.services import LegalError, LegalService
+from splent_io.splent_feature_legal.services import (
+    LegalError,
+    LegalService,
+    supported_locales,
+)
 from splent_io.splent_feature_legal.signals import legal_document_published
 
 
@@ -240,6 +244,52 @@ def test_a_later_version_never_comes_into_force_before_a_scheduled_one(
         document = service.get_by_id(document_id)
         assert service.never_in_force(document) == {second_id}
         assert service.version_in_force(document, later).id == fourth_id
+
+
+def test_the_lists_are_published_with_the_version(
+    test_client, make_document, legal_registry
+):
+    legal_registry.register_third_party(
+        "zenodo", "Zenodo (CERN)", purpose="Deposits.", hosts=["zenodo.org"]
+    )
+    legal_registry.register_cookie(
+        "remember_token", category="necessary", purpose="Remembers.", duration="1 year"
+    )
+    with test_client.application.app_context():
+        _privacy, privacy_v1 = make_document()
+        cookies_id, cookies_v1 = make_document(
+            "cookie-policy", title="Cookies", kind="cookies"
+        )
+        _terms, terms_v1 = make_document("terms", title="Terms", kind="terms")
+        service = LegalService()
+        privacy = service.get_version(privacy_v1).lists["third_parties"]
+        assert list(privacy) == supported_locales()
+        assert privacy["en"] == [
+            {
+                "key": "zenodo",
+                "name": "Zenodo (CERN)",
+                "purpose": "Deposits.",
+                "data": [],
+                "country": "",
+                "legal_basis": "",
+                "privacy_url": "",
+            }
+        ]
+        assert service.get_version(cookies_v1).lists["cookies"]["en"] == [
+            {
+                "name": "remember_token",
+                "category": "necessary",
+                "purpose": "Remembers.",
+                "duration": "1 year",
+                "provider": "",
+            }
+        ]
+        assert service.get_version(terms_v1).lists is None
+        assert not service.lists_out_of_date(service.get_by_id(cookies_id))
+        legal_registry.register_cookie(
+            "_pk_id", category="analytics", purpose="Counts.", duration="13 months"
+        )
+        assert service.lists_out_of_date(service.get_by_id(cookies_id))
 
 
 def test_the_service_refuses_to_edit_or_delete_what_was_published(

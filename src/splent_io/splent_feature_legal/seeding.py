@@ -58,6 +58,11 @@ def seed_documents(documents, published_by_id: int | None = None) -> list:
 
     Returns the documents it created.
 
+    Each published version keeps the lists the features declare at that
+    moment (the third parties of a privacy notice, the cookies of a cookie
+    policy), so seed from a product whose features are all loaded, as
+    db:seed does.
+
     Raises:
         services.LegalError: on a document or a version legal refuses (no
             title, an unknown kind, a version without text, a version

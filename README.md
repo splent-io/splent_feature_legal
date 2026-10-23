@@ -115,12 +115,18 @@ register_cookie(
 The privacy notice (a document of kind `privacy`) lists the declared third
 parties under its own text, and the cookie policy (kind `cookies`) the
 declared cookies by category, so nobody keeps a copy by hand that drifts
-from the code. The lists go with the version in force or a scheduled one,
-never with a replaced version, and an empty list is not drawn (it would
-claim there are none). `LegalService.third_party_hosts()` gives every
-declared host, for a content security policy or a test of the hosts a page
-contacts. legal declares the framework's session cookie itself, under the
-name and lifetime the product gives it.
+from the code. The lists are part of the version: publishing keeps them as
+the features declare them at that moment, in every language of the
+product, and each version shows its own, so an earlier version reads as it
+did and the one in force changes only with a new version. When the
+features declare something else (a deployment adds a service or a cookie),
+the panel marks the document "List out of date" and says so on its page; a
+new version, with the same text if nothing else changes, brings the list up
+to date, and asks the accounts again when it is told to. An empty list is
+not drawn (it would claim there are none). `LegalService.third_party_hosts()`
+gives every declared host, for a content security policy or a test of the
+hosts a page contacts. legal declares the framework's session cookie
+itself, under the name and lifetime the product gives it.
 
 legal is optional in the product line, so a feature that declares does not
 import `registry.py` with an import statement: it looks it up by name and

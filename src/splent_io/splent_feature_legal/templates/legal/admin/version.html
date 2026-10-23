@@ -35,4 +35,6 @@
     <div class="card-body prose">{{ text.content | rich_text }}</div>
 </div>
 {% endfor %}
+{% if third_parties %}{% include "legal/_third_parties.html" %}{% endif %}
+{% if cookie_groups %}{% include "legal/_cookies.html" %}{% endif %}
 {% endblock %}

@@ -127,15 +127,17 @@ def test_each_page_becomes_a_document_with_its_text(legacy_table):
         },
     ]
     versions = _rows(
-        "SELECT v.number, v.effective_at, v.published_at, t.locale, t.title, t.content "
-        "FROM legal_document_version v JOIN legal_document_text t ON t.version_id = v.id "
-        "ORDER BY v.document_id"
+        "SELECT v.number, v.effective_at, v.published_at, v.lists, t.locale, "
+        "t.title, t.content FROM legal_document_version v "
+        "JOIN legal_document_text t ON t.version_id = v.id ORDER BY v.document_id"
     )
-    # A published page is version 1, in force since it was last updated.
+    # A published page is version 1, in force since it was last updated, and
+    # lists nothing, as it did.
     assert versions[0] == {
         "number": 1,
         "effective_at": UPDATED,
         "published_at": UPDATED,
+        "lists": None,
         "locale": locale,
         "title": "Privacy Policy",
         "content": "<p>What we keep.</p>",

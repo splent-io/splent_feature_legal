@@ -6,8 +6,9 @@ a page said on a given day or what an account had agreed to. It becomes:
 
 - legal_document: the page itself (slug, kind, title, and whether sign-up
   asks for it).
-- legal_document_version: a draft, or a published version with its number
-  and the date it comes into force. A published one is final.
+- legal_document_version: a draft, or a published version with its number,
+  the date it comes into force and the lists of third parties or cookies
+  it was published with. A published one is final.
 - legal_document_text: what a version says, one row per language.
 - legal_acceptance: an account accepted a version, when and how.
 
@@ -93,6 +94,7 @@ def _create_tables():
         sa.Column("created_at", sa.DateTime(), nullable=False),
         sa.Column("published_at", sa.DateTime(), nullable=True),
         sa.Column("published_by_id", sa.Integer(), nullable=True),
+        sa.Column("lists", sa.JSON(), nullable=True),
         sa.ForeignKeyConstraint(["document_id"], ["legal_document.id"]),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("document_id", "number", name="uq_legal_version_number"),

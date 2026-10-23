@@ -23,6 +23,17 @@
 
 {% include "legal/admin/_flashes.html" %}
 
+{% if lists_out_of_date %}
+<div class="alert alert-warning">
+    {% if page.kind == 'privacy' %}
+        {{ _('The services the features declare now are not the ones the latest version lists. Publish a new version, with the same text if nothing else changes, so the notice lists them as they are.') }}
+    {% else %}
+        {{ _('The cookies the features declare now are not the ones the latest version lists. Publish a new version, with the same text if nothing else changes, so the policy lists them as they are.') }}
+    {% endif %}
+    <a href="{{ url_for('legal.admin_new_version', document_id=page.id) }}">{{ _('New version') }}</a>
+</div>
+{% endif %}
+
 <div class="card">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">

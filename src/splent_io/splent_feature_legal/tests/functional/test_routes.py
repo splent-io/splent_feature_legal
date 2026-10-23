@@ -7,11 +7,26 @@ request/response cycles (GET, POST, redirects, rendered HTML).
 
 from datetime import timedelta
 
+from splent_io.splent_feature_auth.repositories import UserRepository
 from splent_io.splent_feature_legal.models import utcnow
 
 
 def _tomorrow():
     return (utcnow() + timedelta(days=1)).date()
+
+
+def _sign_in_as_admin(test_client):
+    with test_client.application.app_context():
+        user = UserRepository().create(
+            email="admin-legal@example.com",
+            password="analytical",
+            active=True,
+            role="admin",
+        )
+        user_id = user.id
+    with test_client.session_transaction() as session:
+        session["_user_id"] = str(user_id)
+        session["_fresh"] = True
 
 
 def test_page_renders_the_version_in_force(test_client, make_document):
@@ -101,7 +116,7 @@ def test_the_page_follows_the_reader_language(test_client, make_document):
 
 
 def test_the_privacy_notice_lists_the_declared_third_parties(
-    test_client, make_document, add_version, legal_registry
+    test_client, make_document, legal_registry
 ):
     legal_registry.register_third_party(
         "zenodo",
@@ -113,16 +128,74 @@ def test_the_privacy_notice_lists_the_declared_third_parties(
         hosts=["zenodo.org"],
     )
     with test_client.application.app_context():
-        document_id, _first = make_document()
+        make_document()
     page = test_client.get("/legal/privacy-policy").get_data(as_text=True)
     assert "Zenodo (CERN)" in page
     assert "Names and ORCID iDs of the authors" in page
 
-    # A replaced version is the record of what it said, without today's list.
+
+def test_a_version_keeps_the_list_it_was_published_with(
+    test_client, make_document, add_version, legal_registry, no_access_policies
+):
+    """A service declared after a version was published is not on it, nor
+    one that stopped being declared taken off: the list changes with a new
+    version, which the panel asks for."""
+    legal_registry.register_third_party(
+        "zenodo", "Zenodo (CERN)", purpose="Publishes the datasets you deposit."
+    )
     with test_client.application.app_context():
-        add_version(document_id)
+        document_id, _first = make_document()
+    legal_registry.clear_registry()
+    legal_registry.register_third_party(
+        "orcid", "ORCID", purpose="Signs you in with your ORCID iD."
+    )
+
+    page = test_client.get("/legal/privacy-policy").get_data(as_text=True)
+    assert "Zenodo (CERN)" in page
+    assert "ORCID" not in page
+    _sign_in_as_admin(test_client)
+    panel = test_client.get(f"/admin/legal/{document_id}").get_data(as_text=True)
+    assert "are not the ones the latest version lists" in panel
+    assert "List out of date" in test_client.get("/admin/legal").get_data(as_text=True)
+
+    with test_client.application.app_context():
+        add_version(document_id, content="<p>What we keep.</p>")
+    page = test_client.get("/legal/privacy-policy").get_data(as_text=True)
+    assert "ORCID" in page
+    assert "Zenodo (CERN)" not in page
     first = test_client.get("/legal/privacy-policy/versions/1").get_data(as_text=True)
-    assert "Zenodo (CERN)" not in first
+    assert "Zenodo (CERN)" in first
+    assert "ORCID" not in first
+    panel = test_client.get(f"/admin/legal/{document_id}").get_data(as_text=True)
+    assert "are not the ones the latest version lists" not in panel
+
+
+def test_the_list_is_kept_in_each_language(test_client, make_document, legal_registry):
+    from flask_babel import get_locale
+
+    app = test_client.application
+    supported = app.config.get("BABEL_SUPPORTED_LOCALES")
+    app.config["BABEL_SUPPORTED_LOCALES"] = ["en", "es"]
+    legal_registry.register_third_party(
+        "zenodo",
+        "Zenodo (CERN)",
+        purpose=lambda: (
+            "Publica tus depósitos." if str(get_locale()) == "es" else "Publishes them."
+        ),
+    )
+    try:
+        with app.app_context():
+            make_document()
+        legal_registry.clear_registry()
+        assert "Publishes them." in test_client.get("/legal/privacy-policy").get_data(
+            as_text=True
+        )
+        with test_client.session_transaction() as session:
+            session["locale"] = "es"
+        page = test_client.get("/legal/privacy-policy").get_data(as_text=True)
+        assert "Publica tus depósitos." in page
+    finally:
+        app.config["BABEL_SUPPORTED_LOCALES"] = supported
 
 
 def test_a_version_published_for_a_scheduled_day_takes_its_place(

@@ -4,7 +4,8 @@ Reading: the version of each document in force, its text in the reader's
 language, its history. The panel: documents, drafts, publishing.
 Acceptance: what an account has to accept, recording that it did, and the
 token a form carries so that what was accepted is what was shown. The
-registries of third parties and cookies (registry.py), as they read now.
+registries of third parties and cookies (registry.py), as they read now,
+and as each version was published with them.
 
 Another feature reaches it through the service locator, without importing
 legal. A page that opens accounts outside signup's form (an identity
@@ -34,7 +35,7 @@ provider's "complete your sign-up" step) asks for the acceptance this way::
 from datetime import date, datetime, time
 
 from flask import current_app, has_app_context, render_template
-from flask_babel import format_date
+from flask_babel import force_locale, format_date
 from flask_babel import gettext as _
 from markupsafe import Markup
 
@@ -61,6 +62,25 @@ CHANNEL_MAX_LENGTH = 32
 #: The name the acceptance box posts under, on signup's form and on any
 #: other page that draws it.
 ACCEPTANCE_FIELD = "legal_acceptance"
+
+#: The list a document of each kind shows under its text, from what the
+#: features declare (registry.py).
+LISTED_BY_KIND = {"privacy": "third_parties", "cookies": "cookies"}
+
+# What a page shows of each declared entry, and so what a version keeps:
+# not who declared it, nor the hosts, which no page shows.
+_SHOWN_FIELDS = {
+    "third_parties": (
+        "key",
+        "name",
+        "purpose",
+        "data",
+        "country",
+        "legal_basis",
+        "privacy_url",
+    ),
+    "cookies": ("name", "category", "purpose", "duration", "provider"),
+}
 
 
 class LegalError(ValueError):
@@ -91,6 +111,39 @@ def reading_locale() -> str:
         return current_locale()
     except Exception:
         return default_locale()
+
+
+def declared(name: str) -> list[dict]:
+    """A list the features declare, as a page shows it in the language in
+    force: ``third_parties`` or ``cookies``."""
+    entries = (
+        registry.third_parties() if name == "third_parties" else registry.cookies()
+    )
+    fields = _SHOWN_FIELDS[name]
+    return [{field: entry[field] for field in fields} for entry in entries]
+
+
+def declared_lists(kind: str) -> dict | None:
+    """The lists a version of a ``kind`` document is published with: the
+    third parties for a privacy notice, the cookies for a cookie policy, as
+    they read in each language of the product. None for a kind that lists
+    nothing."""
+    name = LISTED_BY_KIND.get(kind)
+    if name is None:
+        return None
+    by_locale = {}
+    for locale in supported_locales():
+        with force_locale(locale):
+            by_locale[locale] = declared(name)
+    return {name: by_locale}
+
+
+def _in_locale(by_locale: dict, locale: str | None):
+    """The value for ``locale``, else for the product's default, else any."""
+    for code in (locale, default_locale()):
+        if code and code in by_locale:
+            return by_locale[code]
+    return next(iter(by_locale.values()), [])
 
 
 def effective_from(day: date | None, now: datetime | None = None) -> datetime:
@@ -366,10 +419,18 @@ class LegalService(BaseService):
                     date=format_date(latest.effective_at, "long"),
                 )
             )
-        draft.number = self.repository.last_number(draft.document_id) + 1
-        draft.effective_at = effective_at
-        draft.published_at = now
-        draft.published_by_id = user_id
+        number = self.repository.last_number(draft.document_id) + 1
+        # The lists go with the version as the features declare them now,
+        # so the version shows them as they were when it was published.
+        lists = declared_lists(draft.document.kind)
+        # Everything is read first and written in one flush: once the row
+        # says published, the models refuse any further change to it.
+        with db.session.no_autoflush:
+            draft.number = number
+            draft.effective_at = effective_at
+            draft.published_at = now
+            draft.published_by_id = user_id
+            draft.lists = lists
         db.session.commit()
 
         from splent_io.splent_feature_legal.signals import legal_document_published
@@ -381,6 +442,29 @@ class LegalService(BaseService):
             requires_reacceptance=draft.requires_reacceptance,
         )
         return draft
+
+    def lists_of(self, version: LegalDocumentVersion, locale: str | None = None):
+        """The lists ``version`` was published with, in the reader's
+        language: {"third_parties": [...]} or {"cookies": [...]}, or {} when
+        it lists nothing."""
+        return {
+            name: _in_locale(by_locale, locale or reading_locale())
+            for name, by_locale in (version.lists or {}).items()
+        }
+
+    def lists_out_of_date(self, document: LegalDocument) -> bool:
+        """Whether the features declare something else now than the latest
+        published version of ``document`` lists (a service or a cookie
+        added, removed or described otherwise). A new version brings the
+        list up to date."""
+        name = LISTED_BY_KIND.get(document.kind)
+        published = [v for v in document.versions if not v.is_draft]
+        if name is None or not published:
+            return False
+        latest = max(published, key=lambda v: v.number)
+        kept = _in_locale(((latest.lists or {}).get(name) or {}), default_locale())
+        with force_locale(default_locale()):
+            return (kept or []) != declared(name)
 
     def acceptance_counts(self, document: LegalDocument) -> dict[int, int]:
         return self.repository.acceptance_counts(document.id)

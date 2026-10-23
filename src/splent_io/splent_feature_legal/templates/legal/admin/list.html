@@ -24,6 +24,7 @@
                         <a href="{{ url_for('legal.admin_document', document_id=d.id) }}"><strong>{{ d.title }}</strong></a>
                         <span class="badge bg-light text-dark ms-1">{{ legal_kind_labels.get(d.kind, d.kind) }}</span>
                         {% if d.acceptance_required %}<span class="badge bg-info text-dark ms-1">{{ _('Accepted at sign-up') }}</span>{% endif %}
+                        {% if row.lists_out_of_date %}<span class="badge bg-warning text-dark ms-1">{{ _('List out of date') }}</span>{% endif %}
                         <div class="text-muted small">/legal/{{ d.slug }}</div>
                     </td>
                     <td class="text-muted small">

@@ -90,6 +90,13 @@ class LegalDocumentVersion(db.Model):
     # The account that published it. A plain id: legal does not depend on
     # the accounts table to migrate.
     published_by_id = db.Column(db.Integer, nullable=True)
+    # The lists the features declared when it was published (registry.py),
+    # in each language of the product: {"third_parties": {locale: [...]}}
+    # for a privacy notice, {"cookies": {locale: [...]}} for a cookie
+    # policy. Part of what the version says, so final with the rest. None
+    # for a draft, for a kind that lists nothing, and for a version carried
+    # over from 0.2, which listed nothing.
+    lists = db.Column(db.JSON, nullable=True)
 
     document = db.relationship("LegalDocument", back_populates="versions")
     texts = db.relationship(

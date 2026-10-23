@@ -123,14 +123,17 @@ def _cookie_groups(cookies):
     ]
 
 
+def _list_context(version):
+    """What the list templates draw for ``version``: the lists it was
+    published with, in the reader's language."""
+    lists = legal_service.lists_of(version)
+    return {
+        "third_parties": lists.get("third_parties") or [],
+        "cookie_groups": _cookie_groups(lists.get("cookies") or []),
+    }
+
+
 def _render_version(document, version, in_force):
-    now = utcnow()
-    # The lists the features declare are what the site does today, so they
-    # go with the version in force or a later one, never with a version
-    # that was replaced.
-    current = version.effective_at > now or (
-        in_force is not None and version.id == in_force.id
-    )
     return render_template(
         "legal/page.html",
         page=document,
@@ -141,17 +144,11 @@ def _render_version(document, version, in_force):
         scheduled=legal_service.scheduled_version(document),
         never_in_force=legal_service.never_in_force(document),
         has_history=len(legal_service.history(document)) > 1,
-        now=now,
-        third_parties=(
-            legal_service.third_parties()
-            if current and document.kind == "privacy"
-            else []
-        ),
-        cookie_groups=(
-            _cookie_groups(legal_service.cookies())
-            if current and document.kind == "cookies"
-            else []
-        ),
+        now=utcnow(),
+        # A version shows the lists it was published with, so an earlier
+        # one reads as it did and the one in force changes only with a new
+        # version.
+        **_list_context(version),
     )
 
 
@@ -256,6 +253,7 @@ def admin_index():
             "in_force": legal_service.version_in_force(d),
             "scheduled": legal_service.scheduled_version(d),
             "drafts": sum(1 for v in d.versions if v.is_draft),
+            "lists_out_of_date": legal_service.lists_out_of_date(d),
         }
         for d in documents
     ]
@@ -294,6 +292,7 @@ def admin_document(document_id):
         ),
         in_force=legal_service.version_in_force(document),
         never_in_force=legal_service.never_in_force(document),
+        lists_out_of_date=legal_service.lists_out_of_date(document),
         counts=legal_service.acceptance_counts(document),
         now=utcnow(),
     )
@@ -421,6 +420,7 @@ def admin_version(document_id, version_id):
         never_in_force=legal_service.never_in_force(document),
         counts=legal_service.acceptance_counts(document),
         now=utcnow(),
+        **_list_context(shown),
     )
 
 
