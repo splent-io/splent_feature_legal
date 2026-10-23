@@ -294,6 +294,31 @@ def test_seeding_creates_and_publishes_once(test_client):
         assert service.version_in_force(terms).change_summary == "Second"
 
 
+def test_a_seeded_version_can_wait_for_review(test_client):
+    from splent_io.splent_feature_legal.seeding import seed_documents
+
+    documents = [
+        {
+            "slug": "privacy",
+            "kind": "privacy",
+            "title": "Privacy notice",
+            "versions": [
+                {
+                    "texts": {"en": ("Privacy notice", "<p>[[CONTROLLER]]</p>")},
+                    "draft": True,
+                }
+            ],
+        }
+    ]
+    with test_client.application.app_context():
+        seed_documents(documents)
+        service = LegalService()
+        document = service.get_by_slug("privacy")
+        assert service.version_in_force(document) is None
+        assert [v.is_draft for v in document.versions] == [True]
+        assert service.get_published_by_slug("privacy") is None
+
+
 def test_the_neutral_seed_gives_a_privacy_notice_and_a_cookie_policy(test_client):
     from splent_io.splent_feature_legal.seeders import LegalSeeder
 

@@ -151,7 +151,9 @@ class ProductLegalSeeder(BaseSeeder):
 
 Import the function, never a seeder class: `db:seed` runs every seeder
 class it finds in the module. A document whose slug is there already is
-left as it is.
+left as it is. A version with `"draft": True` is seeded as a draft, for a
+text someone has to review (the data protection officer, say) before it is
+published from the panel.
 
 ### Upgrading from 0.2
 

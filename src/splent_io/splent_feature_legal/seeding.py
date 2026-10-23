@@ -47,8 +47,10 @@ def seed_documents(documents, published_by_id: int | None = None) -> list:
     Each version is a dict with ``texts`` (a locale to ``(title,
     content)``, content in HTML, cleaned when shown) and, optionally,
     ``change_summary``, ``effective_on`` (a date, never earlier than the
-    moment it is seeded) and ``requires_reacceptance``. They are published
-    in order, as versions 1, 2...
+    moment it is seeded), ``requires_reacceptance`` and ``draft``. They are
+    published in order, as versions 1, 2..., except a version with
+    ``draft=True``, which stays a draft for someone to review and publish
+    from the panel (a text the data protection officer has to approve).
 
     A document whose slug is there already is left as it is, so seeding
     again, or after the panel wrote the document, never touches what was
@@ -81,6 +83,7 @@ def seed_documents(documents, published_by_id: int | None = None) -> list:
                 requires_reacceptance=version.get("requires_reacceptance", False),
                 require_default_locale=False,
             )
-            service.publish(draft, published_by_id)
+            if not version.get("draft", False):
+                service.publish(draft, published_by_id)
         created.append(document)
     return created
