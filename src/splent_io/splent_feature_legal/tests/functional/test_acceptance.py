@@ -15,6 +15,13 @@ from splent_io.splent_feature_auth.repositories import UserRepository
 from splent_io.splent_feature_legal.models import LegalAcceptance
 from splent_io.splent_feature_legal.services import LegalService
 
+# signup is optional for legal, and the neutral app of the release gate holds
+# only what the tests import: this import is what puts signup's form in it.
+try:
+    from splent_io.splent_feature_signup.forms import SignupForm
+except ImportError:  # a product without signup
+    SignupForm = None
+
 # The second password box is dropped by the form when the product does not
 # ask for it.
 SIGNUP = {
@@ -66,7 +73,15 @@ def required(test_client, make_document):
 # ── Sign-up ──────────────────────────────────────────────────────────────
 
 
-def test_the_signup_form_asks_for_the_versions_in_force(test_client, required):
+@pytest.fixture
+def signup(test_client):
+    """The sign-up form, in an app that has one; the test is skipped otherwise."""
+    rules = {rule.rule for rule in test_client.application.url_map.iter_rules()}
+    if SignupForm is None or "/signup/" not in rules:
+        pytest.skip("the app under test has no signup")
+
+
+def test_the_signup_form_asks_for_the_versions_in_force(test_client, signup, required):
     html = test_client.get("/signup/").get_data(as_text=True)
     assert 'name="legal_acceptance"' in html
     assert f'value="{_token(test_client.application)}"' in html
@@ -75,14 +90,16 @@ def test_the_signup_form_asks_for_the_versions_in_force(test_client, required):
     assert "I have read" in html and "I accept" in html
 
 
-def test_a_signup_without_the_box_opens_no_account(test_client, required):
+def test_a_signup_without_the_box_opens_no_account(test_client, signup, required):
     response = test_client.post("/signup/", data=SIGNUP)
     assert response.status_code == 200
     assert "Tick the box" in response.get_data(as_text=True)
     assert _acceptances(test_client.application, SIGNUP["email"]) is None
 
 
-def test_a_signup_with_a_stale_box_opens_no_account(test_client, required, add_version):
+def test_a_signup_with_a_stale_box_opens_no_account(
+    test_client, signup, required, add_version
+):
     stale = _token(test_client.application)
     with test_client.application.app_context():
         add_version(required["terms"])
@@ -92,7 +109,7 @@ def test_a_signup_with_a_stale_box_opens_no_account(test_client, required, add_v
     assert _acceptances(test_client.application, SIGNUP["email"]) is None
 
 
-def test_a_signup_with_the_box_records_what_was_accepted(test_client, required):
+def test_a_signup_with_the_box_records_what_was_accepted(test_client, signup, required):
     token = _token(test_client.application)
     response = test_client.post("/signup/", data={**SIGNUP, "legal_acceptance": token})
     assert response.status_code == 302
@@ -105,7 +122,9 @@ def test_a_signup_with_the_box_records_what_was_accepted(test_client, required):
     )
 
 
-def test_with_nothing_required_the_form_asks_for_nothing(test_client, make_document):
+def test_with_nothing_required_the_form_asks_for_nothing(
+    test_client, signup, make_document
+):
     with test_client.application.app_context():
         make_document()
     html = test_client.get("/signup/").get_data(as_text=True)
