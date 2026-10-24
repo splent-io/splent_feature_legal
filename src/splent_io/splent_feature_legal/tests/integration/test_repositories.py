@@ -425,9 +425,23 @@ def test_accept_token_records_only_what_is_to_be_accepted_now(
         assert [a.channel for a in service.acceptances_of(user.id)] == ["orcid"]
 
 
+#: An account id no row the reset leaves behind points at. The test
+#: database is shared, and a framework before 1.23 resets only the tables
+#: of the app under test: in the neutral app of the release gate, which
+#: loads no profile, the user_profile row a product run left for user 1
+#: survived and named the account this test opens, whose deletion then
+#: failed on the foreign key. Ids start at 1 after every reset.
+UNREFERENCED_ID = 910_001
+
+
 def test_an_account_takes_its_acceptances_with_it(test_client, make_document):
     with test_client.application.app_context():
-        user = _account()
+        user = UserRepository().create(
+            id=UNREFERENCED_ID,
+            email="legal-reader@example.com",
+            password="analytical",
+            active=True,
+        )
         _doc, version_id = make_document(acceptance_required=True)
         LegalService().record_acceptance(user.id, [version_id], "signup")
         user_id = user.id
