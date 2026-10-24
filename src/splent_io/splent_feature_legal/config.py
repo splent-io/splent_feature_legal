@@ -9,6 +9,11 @@ pyproject.toml as well, with the same default. That block is how a product
 learns the knob exists and what happens if it leaves it alone, and the two
 disagreeing means behaviour depends on whether product:env --merge has run.
 
+[tool.splent.config_schema] declares each one's type. A framework that
+reads it (1.22.0 and later) resolves them itself right after inject_config,
+so a value of the wrong type stops the start there instead of keeping the
+default below. An older one leaves them to this module.
+
 To regenerate from source code: splent feature:inject-config splent_feature_legal
 """
 

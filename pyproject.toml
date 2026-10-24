@@ -90,3 +90,14 @@ LEGAL_ACCEPTANCE_GATE = true
 # the ones the features keep open themselves (register_gate_exemption): a
 # page where it deletes its account or exports its data, say.
 LEGAL_GATE_OPEN_ENDPOINTS = []
+
+# ── Parameters ────────────────────────────────────────────────────────────────
+# The type of each key above, which product:validate checks a product's
+# value against and the framework (1.22.0 and later) resolves at boot:
+# default < product < environment, a value of the wrong type stopping the
+# start instead of falling back to the default. An older framework ignores
+# it. derivation: the product decides it, and an environment that changes
+# it is drift.
+[tool.splent.config_schema]
+LEGAL_ACCEPTANCE_GATE = { type = "bool", bind = "derivation", help = "Whether an account with a required text to accept is sent to /legal/accept before any other page." }
+LEGAL_GATE_OPEN_ENDPOINTS = { type = "list", pattern = "[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*", bind = "derivation", help = "Endpoints (blueprint.view) such an account may still open." }
