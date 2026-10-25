@@ -11,10 +11,6 @@ license = "LGPL-3.0-or-later"
 license-files = ["COPYING", "COPYING.LESSER"]
 
 dependencies = [
-    # Access policies, which let another feature decide who opens the admin
-    # screens, and has_role asked for the endpoint a link opens, so the
-    # sidebar follows them, live in the framework since 1.20.0. So does the
-    # rich_text filter a legal page's stored HTML is drawn with.
     "splent_framework>=1.20.0",
 ]
 
@@ -29,13 +25,6 @@ exclude = ["*.tests", "*.tests.*"]
 [tool.splent]
 cli_version = "1.19.0"
 
-# ── Feature Contract (auto-generated) ────────────────────────────────────────
-# Run `splent feature:contract --write` to refresh it from the source.
-# A refresh keeps description, category, tags, env,
-# requires.features_manual (dependencies invisible to static analysis),
-# requires.features_optional (what the scan infers is added to it)
-# and provides.routes_manual (routes built from configuration at
-# registration time, which have no literal path to find in source).
 [tool.splent.contract]
 description = "Versioned legal documents (privacy notice, terms, cookies) with their history, acceptance at sign-up, the third parties and cookies the features declare, footer links and a panel"
 archetype = "full"
@@ -67,20 +56,6 @@ models    = ["LegalAcceptance", "LegalDocument", "LegalDocumentText", "LegalDocu
 hooks     = ["layout.authenticated_sidebar", "layout.footer"]
 routes    = true
 
-# ── Configuration ─────────────────────────────────────────────────────────────
-# What this feature reads from the environment, and what it falls back to.
-# One line per variable, the value being the default.
-#
-# This is where a default belongs, whether or not the feature ships a
-# container: docker/.env.example only exists for features that bring a
-# service, and a setting is not infrastructure. A product overrides any of
-# these in its own [tool.splent.config]; it never copies the ones it agrees
-# with. `splent product:env --merge` and `splent product:build` both read
-# this, so dev and deploy see the same values.
-#
-# Types map to what an env file can hold: true becomes "true", a list
-# becomes a comma separated string. Keys ending in _HOST_PORT get the
-# product's port offset, so two products can run at once.
 [tool.splent.config]
 # A signed-in account with a required text to accept (one it never
 # accepted, or a version that asks again) is sent to /legal/accept before
@@ -91,13 +66,6 @@ LEGAL_ACCEPTANCE_GATE = true
 # page where it deletes its account or exports its data, say.
 LEGAL_GATE_OPEN_ENDPOINTS = []
 
-# ── Parameters ────────────────────────────────────────────────────────────────
-# The type of each key above, which product:validate checks a product's
-# value against and the framework (1.22.0 and later) resolves at boot:
-# default < product < environment, a value of the wrong type stopping the
-# start instead of falling back to the default. An older framework ignores
-# it. derivation: the product decides it, and an environment that changes
-# it is drift.
 [tool.splent.config_schema]
 LEGAL_ACCEPTANCE_GATE = { type = "bool", bind = "derivation", help = "Whether an account with a required text to accept is sent to /legal/accept before any other page." }
 LEGAL_GATE_OPEN_ENDPOINTS = { type = "list", pattern = "[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)*", bind = "derivation", help = "Endpoints (blueprint.view) such an account may still open." }
