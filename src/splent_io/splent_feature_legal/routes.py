@@ -19,10 +19,9 @@ from splent_io.splent_feature_legal.models import KINDS, utcnow
 from splent_io.splent_feature_legal.registry import COOKIE_CATEGORIES
 from splent_io.splent_feature_legal.services import LegalError, supported_locales
 from splent_framework.decorators.decorators import role_required
+from splent_framework.roles import PANEL_ROLES
 from splent_framework.services.service_locator import service_proxy
 
-# Only the panel's accounts manage this content, staff included (as in media).
-PANEL_ROLES = ("admin", "staff")
 
 legal_service = service_proxy("LegalService")
 

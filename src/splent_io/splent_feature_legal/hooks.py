@@ -6,7 +6,7 @@ from splent_framework.db import db
 from splent_framework.decorators.decorators import has_role
 from splent_framework.hooks.template_hooks import register_template_hook
 from splent_framework.services.service_locator import service_proxy
-from splent_io.splent_feature_legal.routes import PANEL_ROLES
+from splent_framework.roles import PANEL_ROLES
 
 legal_service = service_proxy("LegalService")
 

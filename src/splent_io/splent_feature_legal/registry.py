@@ -36,15 +36,13 @@ imports this module with an import statement (that would make legal a
 requirement of its contract). It looks it up by name and does nothing when
 the product has no legal::
 
-    import importlib
+    from splent_framework.optional import optional_attr
 
-    def _legal_registry():
-        try:
-            return importlib.import_module("splent_io.splent_feature_legal.registry")
-        except ModuleNotFoundError as e:
-            if e.name and "splent_io.splent_feature_legal.registry".startswith(e.name):
-                return None
-            raise
+    register = optional_attr(
+        "splent_io.splent_feature_legal.registry", "register_gate_exemption"
+    )
+    if register is not None:
+        register("profile.delete_account")
 
 Like the other registries, it is filled once at startup and read while
 serving. Registering a key again replaces the entry, so an app built twice

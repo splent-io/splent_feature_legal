@@ -1,4 +1,3 @@
-import importlib
 from datetime import timedelta
 
 from flask import current_app, jsonify, redirect, request, session, url_for
@@ -11,6 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from splent_framework.blueprints.base_blueprint import create_blueprint
 from splent_framework.db import db
 from splent_framework.nav.menu_registry import register_menu_item
+from splent_framework.optional import optional_module
 from splent_framework.services.service_locator import register_service
 
 from splent_io.splent_feature_legal.registry import gate_exemptions, register_cookie
@@ -66,12 +66,7 @@ def _signup_forms():
     Imported by name: signup is optional for legal, and an import statement
     would make it a requirement of the contract.
     """
-    try:
-        return importlib.import_module(_SIGNUP_FORMS)
-    except ModuleNotFoundError as e:
-        if e.name and _SIGNUP_FORMS.startswith(e.name):
-            return None
-        raise
+    return optional_module(_SIGNUP_FORMS)
 
 
 def _ask_for_acceptance_at_signup():
@@ -141,7 +136,7 @@ def _register_menu():
     """The legal documents' entry in the Administration section.
 
     No roles here: the entry takes the ones role_required gives the panel
-    (routes.PANEL_ROLES), and an access policy for legal.admin decides it
+    (splent_framework.roles.PANEL_ROLES), and an access policy for legal.admin decides it
     as it decides the screens. The layout.authenticated_sidebar hook in
     hooks.py draws the same entry for the shells that still render slots;
     it stays for one minor, and a shell draws one or the other.
