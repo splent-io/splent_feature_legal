@@ -1,8 +1,8 @@
-"""[tool.splent.config_schema] says what config.py says.
+"""[tool.splent.config_schema] declares every setting.
 
 The schema is what product:validate checks a product's value against and
 what the framework resolves at boot, so every key of [tool.splent.config]
-is in it and its defaults are the ones inject_config falls back to.
+is in it and the framework puts its default in app.config.
 """
 
 import tomllib
@@ -14,6 +14,7 @@ from flask import Flask
 from splent_io.splent_feature_legal.config import inject_config
 
 schema = pytest.importorskip("splent_framework.params.schema")
+runtime = pytest.importorskip("splent_framework.params.runtime")
 
 PYPROJECT = Path(__file__).resolve().parents[5] / "pyproject.toml"
 
@@ -39,11 +40,19 @@ def test_every_setting_is_declared(declared, data):
     assert set(declared.params) == set(data["tool"]["splent"]["config"])
 
 
-def test_the_defaults_are_the_ones_inject_config_keeps(declared, monkeypatch):
+def test_the_framework_resolves_the_defaults(declared, monkeypatch):
+    """config.py reads nothing: every key reaches app.config through the
+    framework, typed."""
     for key in declared.params:
         monkeypatch.delenv(key, raising=False)
     app = Flask(__name__)
+    registry = runtime.ParamRegistry()
+    registry.add(declared)
+    app.extensions[runtime.PARAMS_KEY] = registry
+
     inject_config(app)
+    runtime.resolve_feature(app, "splent_io.splent_feature_legal")
+
     for key, param in declared.params.items():
         assert param.default == app.config[key], key
 
