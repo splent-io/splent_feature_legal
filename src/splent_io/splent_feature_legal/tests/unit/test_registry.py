@@ -91,7 +91,7 @@ def test_cookies_are_listed_by_category_then_name(legal_registry):
         "view_cookie", category="analytics", purpose="Counts views", duration="1 day"
     )
     legal_registry.register_cookie(
-        lambda: "uvlhub_session",
+        lambda: "hub_session",
         category="necessary",
         purpose="Keeps your session",
         duration="31 days",
@@ -106,7 +106,7 @@ def test_cookies_are_listed_by_category_then_name(legal_registry):
     )
     cookies = legal_registry.cookies()
     assert [c["name"] for c in cookies] == [
-        "uvlhub_session",
+        "hub_session",
         "zenodo_session",
         "view_cookie",
     ]
