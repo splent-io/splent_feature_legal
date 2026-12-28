@@ -75,10 +75,24 @@ def required(test_client, make_document):
 
 @pytest.fixture
 def signup(test_client):
-    """The sign-up form, in an app that has one; the test is skipped otherwise."""
+    """The sign-up form, in an app that has one; the test is skipped otherwise.
+
+    Nobody else checks the sign-up here: a captcha the product installed
+    would refuse every post of these tests. They are put back afterwards.
+    """
     rules = {rule.rule for rule in test_client.application.url_map.iter_rules()}
     if SignupForm is None or "/signup/" not in rules:
         pytest.skip("the app under test has no signup")
+    from splent_io.splent_feature_signup.signals import signup_submitting
+
+    checks = list(signup_submitting.receivers_for(None))
+    for check in checks:
+        signup_submitting.disconnect(check)
+    try:
+        yield
+    finally:
+        for check in checks:
+            signup_submitting.connect(check)
 
 
 def test_the_signup_form_asks_for_the_versions_in_force(test_client, signup, required):
