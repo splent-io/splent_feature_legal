@@ -28,6 +28,9 @@ SIGNUP = {
     "email": "ada-legal@example.com",
     "password": "analytical",
     "confirm_password": "analytical",
+    # profile asks for them, in an app that has it.
+    "name": "Ada",
+    "surname": "Lovelace",
 }
 
 
