@@ -53,10 +53,6 @@ def init_feature(app):
     app.before_request(_acceptance_gate)
 
 
-def inject_context_vars(app):
-    return {}
-
-
 # ── Sign-up ──────────────────────────────────────────────────────────────
 
 

@@ -13,20 +13,16 @@ when a version that requires it comes into force. Each acceptance records
 the account, the version and how it was given.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime
 
 from sqlalchemy import event, inspect, select
 from sqlalchemy.orm import Session
 
+from splent_framework.dates import utcnow
 from splent_framework.db import db
 
 #: The kinds of document, in the order the footer lists them.
 KINDS = ("privacy", "terms", "cookies", "imprint", "other")
-
-
-def utcnow() -> datetime:
-    """Now, in UTC and without a zone, as the columns store it."""
-    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class PublishedVersionIsFinal(RuntimeError):
