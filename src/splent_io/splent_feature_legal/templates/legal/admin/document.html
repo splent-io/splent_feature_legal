@@ -69,10 +69,7 @@
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button class="btn btn-sm btn-success" type="submit">{{ _('Publish') }}</button>
                         </form>
-                        <form method="POST" action="{{ url_for('legal.admin_delete_version', document_id=page.id, version_id=v.id) }}" class="d-inline" data-confirm-tone="danger" data-confirm="{{ _('Delete this draft?') }}">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button class="btn btn-sm btn-outline-danger" type="submit" title="{{ _('Delete') }}"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
-                        </form>
+                        {{ delete_button(url_for('legal.admin_delete_version', document_id=page.id, version_id=v.id), question=_('Delete this draft?')) }}
                         {% else %}
                         <a href="{{ url_for('legal.version', slug=page.slug, number=v.number) }}" class="btn btn-sm btn-outline-secondary" target="_blank" rel="noopener">{{ _('Public page') }}</a>
                         {% endif %}
