@@ -34,7 +34,7 @@ provider's "complete your sign-up" step) asks for the acceptance this way::
 
 from datetime import date, datetime, time
 
-from flask import current_app, has_app_context, render_template
+from flask import current_app, has_app_context
 from flask_babel import force_locale, format_date
 from flask_babel import gettext as _
 from markupsafe import Markup
@@ -52,6 +52,7 @@ from splent_io.splent_feature_legal.models import (
     utcnow,
 )
 from splent_io.splent_feature_legal.repositories import LegalRepository
+from splent_io.splent_feature_legal.web import draw_acceptance_box
 
 #: Slugs a document cannot take: the paths of legal's own pages.
 RESERVED_SLUGS = frozenset({"accept", "accepted"})
@@ -590,19 +591,11 @@ class LegalService(BaseService):
         token under ``name``, and ``error`` under it when given. Empty when
         there is nothing to accept.
         """
-        from splent_io.splent_feature_legal.forms import acceptance_sentence
-
         versions = self.documents_to_accept()
         if not versions:
             return Markup("")
-        return Markup(
-            render_template(
-                "legal/_acceptance_box.html",
-                name=name,
-                token=self.acceptance_token(versions),
-                sentence=acceptance_sentence(versions),
-                error=error,
-            )
+        return draw_acceptance_box(
+            versions, self.acceptance_token(versions), name, error
         )
 
     def ids_in_token(self, token: str) -> list[int]:
